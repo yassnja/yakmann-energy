@@ -1,0 +1,194 @@
+---
+// Galerie éditoriale d'une réalisation : les photos sont regroupées en chapitres
+// (espaces ou étapes du chantier) et composées en mosaïque selon leur orientation.
+// Toutes les vignettes restent des liens vers l'image entière (PhotoSwipe).
+import { getImage } from 'astro:assets';
+import Image from './SiteImage.astro';
+import GalleryViewer from './GalleryViewer.astro';
+import { enhancedPhotoFor } from '../data/enhanced-radiology';
+import type { Project } from '../data/projects';
+import { isClientEnhanced } from '../data/project-stories';
+
+interface Props { project: Project; }
+const { project } = Astro.props;
+const { story } = project;
+const total = project.photos.length;
+const projectLabel = `${project.name} · ${project.location}`;
+
+async function item(n: number) {
+  const photo = project.photos[n - 1];
+  const enhanced = enhancedPhotoFor(photo);
+  const width = enhanced ? photo.width : Math.min(1800, photo.width);
+  const height = Math.round(photo.height * width / photo.width);
+  const full = enhanced ? photo : await getImage({ src: photo, width, height, format: 'webp', quality: 90 });
+  const ratio = photo.width / photo.height;
+  const caption = enhanced?.caption ?? story.captions[n] ?? `Vue ${String(n).padStart(2, '0')} du projet`;
+  return {
+    n, photo, width, height, full: full.src, caption,
+    shape: ratio > 1.25 ? 'land' : ratio < 0.85 ? 'port' : 'square',
+    alt: enhanced?.alt ?? `${caption} — ${project.name}, ${project.location}`,
+    source: enhanced || isClientEnhanced(story, n) ? 'Image améliorée fournie par le client' : 'Dossier de références Medico Solution Invest',
+  };
+}
+
+type Item = Awaited<ReturnType<typeof item>>;
+const ratioOf = (it: Item) => it.photo.width / it.photo.height;
+
+// Rangées justifiées : chaque rangée occupe toute la largeur, ses photos partagent
+// la même hauteur et gardent leurs proportions. La première rangée, plus courte,
+// met en avant la photo principale du chapitre.
+function rows(items: Item[]): Item[][] {
+  const out: Item[][] = [];
+  let row: Item[] = [];
+  let sum = 0;
+  for (const it of items) {
+    row.push(it);
+    sum += ratioOf(it);
+    const target = out.length === 0 ? 2.1 : 3.1;
+    if (sum >= target) { out.push(row); row = []; sum = 0; }
+  }
+  if (row.length) {
+    // Une dernière rangée trop courte donnerait des photos démesurées : on la rattache.
+    if (sum < 1.6 && out.length) out[out.length - 1].push(...row);
+    else out.push(row);
+  }
+  return out;
+}
+
+const chapters = await Promise.all(story.chapters.map(async (chapter, c) => {
+  const items = await Promise.all(chapter.photos.map(item));
+  return {
+    ...chapter,
+    id: `chapitre-${c + 1}`,
+    // Mise en page alternée : la photo principale passe à gauche puis à droite.
+    side: c % 2 === 0 ? 'start' : 'end',
+    items,
+    rows: rows(items),
+  };
+}));
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section class="gallery-wrap" aria-labelledby="gallery-title" data-photo-gallery data-gallery-motion data-project-gallery={project.slug}>
+  <div class="container">
+    <header class="gallery-heading">
+      <div>
+        <p class="label trace">Le projet en images</p>
+        <h2 class="display" id="gallery-title">{chapters.length > 1 ? `${chapters.length} chapitres, ${total} vues.` : `${total} vues du projet.`}</h2>
+      </div>
+      {chapters.length > 1 && (
+        <nav class="chapter-nav" aria-label="Chapitres de la galerie">
+          <ol role="list">
+            {chapters.map((c, i) => (
+              <li><a href={`#${c.id}`}><span class="label">{pad(i + 1)}</span><span>{c.title}</span><small>{c.items.length}</small></a></li>
+            ))}
+          </ol>
+        </nav>
+      )}
+    </header>
+
+    {chapters.map((chapter, i) => (
+      <section class:list={['chapter', `is-${chapter.side}`]} id={chapter.id} aria-labelledby={`${chapter.id}-title`}>
+        <header class="chapter-head">
+          <span class="chapter-num display" aria-hidden="true">{pad(i + 1)}</span>
+          <div>
+            <h3 class="display" id={`${chapter.id}-title`}>{chapter.title}</h3>
+            <p>{chapter.text}</p>
+          </div>
+          <p class="label chapter-count">{pad(chapter.items.length)} {chapter.items.length > 1 ? 'vues' : 'vue'}</p>
+        </header>
+        <div class="mosaic">
+          {chapter.rows.map((row, r) => (
+            <ul role="list" class:list={['row', { 'is-first': r === 0 }]}>
+              {row.map((it) => {
+                const ratio = ratioOf(it);
+                const share = Math.round((ratio / row.reduce((s, x) => s + ratioOf(x), 0)) * 100);
+                return (
+                  <li class:list={['tile', `is-${it.shape}`]} style={`--r:${ratio.toFixed(4)}`} data-gallery-card>
+                    <a class="shot" href={it.full} data-gallery-image data-pswp-width={it.width} data-pswp-height={it.height} data-gallery-project={projectLabel} data-gallery-caption={it.caption} data-gallery-source={it.source} aria-label={`Agrandir : ${it.caption}`} data-cursor="Agrandir">
+                      <Image src={it.photo} alt={it.alt} width={Math.min(1100, it.photo.width)} widths={[400, 700, 1100, 1500].filter(w => w <= it.photo.width)} sizes={`(max-width: 40rem) 100vw, ${Math.max(20, share)}vw`} loading="lazy" />
+                      <span class="shot-veil" aria-hidden="true" />
+                      <span class="shot-meta" aria-hidden="true"><span class="label">{pad(it.n)}</span><span class="shot-caption">{it.caption}</span></span>
+                      <span class="shot-expand" aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    <p class="source">
+      {project.slug === 'al-hadika'
+        ? 'Images améliorées fournies par le client, ouvertes dans leur résolution d’origine. Sélectionnez une vue pour l’agrandir.'
+        : story.clientEnhanced === 'all'
+          ? `Images améliorées fournies par le client.${story.compare ? ' Les perspectives 3D sont signalées dans leur légende.' : ''} Sélectionnez une vue pour l’agrandir.`
+          : story.clientEnhanced
+          ? `Photos du dossier de références, dont ${story.clientEnhanced.length} vues améliorées fournies par le client. Sélectionnez une vue pour l’agrandir.`
+          : 'Photos issues du dossier de références Medico Solution Invest. Sélectionnez une vue pour l’agrandir et parcourir le projet.'}
+    </p>
+  </div>
+</section>
+<GalleryViewer />
+
+<style>
+  .gallery-wrap { padding-block: var(--space-xl) var(--space-l); }
+  .gallery-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-l); padding-bottom: var(--space-m); border-bottom: 1px solid var(--ink); }
+  .gallery-heading h2 { font-size: var(--step-4); margin-top: var(--space-s); max-width: 16ch; color: var(--ink); }
+  .chapter-nav ol { display: grid; gap: 0; min-width: min(100%, 20rem); }
+  .chapter-nav a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; gap: .5rem; align-items: baseline; padding: .55rem 0; border-top: 1px solid var(--line); text-decoration: none; transition: color .25s, padding-left .35s var(--ease-out); }
+  .chapter-nav a .label { color: var(--brand); font-size: .6875rem; }
+  .chapter-nav a small { font-family: var(--font-mono); color: var(--muted); font-size: .75rem; }
+  .chapter-nav a:hover, .chapter-nav a:focus-visible { color: var(--brand); padding-left: .4rem; }
+
+  .chapter { padding-top: var(--space-xl); scroll-margin-top: calc(var(--header-h) + 1rem); }
+  .chapter-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: var(--space-m); margin-bottom: var(--space-m); }
+  .chapter-num { font-size: clamp(3.5rem, 2rem + 6vw, 7.5rem); line-height: .8; color: transparent; -webkit-text-stroke: 1.5px var(--brand); letter-spacing: -.04em; }
+  .chapter-head h3 { font-size: var(--step-3); color: var(--ink); }
+  .chapter-head p { color: var(--muted); margin-top: .35rem; max-width: 52ch; }
+  .chapter-count { color: var(--muted); font-size: .6875rem; white-space: nowrap; }
+
+  /* Rangées justifiées : largeur proportionnelle au format (flex-grow = ratio). */
+  .mosaic { --gap: clamp(.5rem, .3rem + .8vw, 1rem); display: grid; gap: var(--gap); }
+  .row { display: flex; gap: var(--gap); }
+  .is-end .row.is-first { flex-direction: row-reverse; }
+  .tile { flex: var(--r) 1 0%; min-width: 0; aspect-ratio: var(--r); }
+  /* Une photo seule et verticale reste à taille raisonnable. */
+  .row:has(> .tile:only-child.is-port) { justify-content: center; }
+  .tile:only-child.is-port { flex: 0 0 min(100%, 34rem); }
+  .tile:only-child.is-land { max-height: 80vh; }
+
+  .shot { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: var(--ink); cursor: zoom-in; isolation: isolate; }
+  .shot :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease-out), filter .6s; }
+  .shot-veil { position: absolute; inset: 0; background: linear-gradient(to top, rgb(var(--ink-rgb) / .82), rgb(var(--ink-rgb) / 0) 55%); opacity: .0; transition: opacity .45s var(--ease-out); }
+  .shot-meta { position: absolute; left: 0; right: 3.5rem; bottom: 0; display: grid; gap: .2rem; padding: .9rem 1rem; color: #fff; transform: translateY(.6rem); opacity: 0; transition: opacity .4s, transform .55s var(--ease-out); }
+  .shot-meta .label { color: var(--highlight); font-size: .625rem; }
+  .shot-caption { font-size: .875rem; line-height: 1.35; text-wrap: balance; }
+  .shot-expand { position: absolute; right: .75rem; bottom: .75rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: rgb(255 255 255 / .92); color: var(--ink); font-size: .9rem; transform: scale(.85); opacity: 0; transition: opacity .3s, transform .45s var(--ease-out), background-color .25s; }
+  /* Les légendes restent lisibles au toucher et au clavier. */
+  @media (hover: none) { .shot-veil, .shot-meta { opacity: 1; transform: none; } .shot-veil { opacity: .9; } .shot-caption { font-size: .75rem; } }
+  .shot:hover .shot-veil, .shot:focus-visible .shot-veil { opacity: 1; }
+  .shot:hover .shot-meta, .shot:focus-visible .shot-meta { opacity: 1; transform: none; }
+  .shot:hover .shot-expand, .shot:focus-visible .shot-expand { opacity: 1; transform: none; }
+  .shot:hover .shot-expand { background: var(--highlight); }
+  @media (prefers-reduced-motion: no-preference) { .shot:hover :global(img) { transform: scale(1.045); } }
+  .shot:focus-visible { outline-offset: 2px; }
+
+  .source { margin-top: var(--space-l); border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: .8125rem; }
+
+  @media (max-width: 62rem) {
+    .gallery-heading { grid-template-columns: 1fr; }
+  }
+  /* Mobile : paysages en pleine largeur, verticales par deux (recadrées en 3:4). */
+  @media (max-width: 40rem) {
+    .mosaic { display: flex; flex-wrap: wrap; }
+    .row { display: contents; }
+    .tile, .tile:only-child.is-port { flex: 1 1 100%; aspect-ratio: var(--r); }
+    .tile.is-port { flex: 1 1 calc(50% - var(--gap)); aspect-ratio: 3 / 4; }
+    .shot { cursor: pointer; }
+    .chapter-head { grid-template-columns: auto minmax(0, 1fr); }
+    .chapter-count { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .shot :global(img), .shot-meta, .shot-veil, .shot-expand { transition: none; } }
+</style>

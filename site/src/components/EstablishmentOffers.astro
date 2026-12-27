@@ -1,0 +1,75 @@
+---
+// Les offres par type d'établissement : radiologie, dialyse et clinique (descriptifs MSI publiés).
+import Image from './SiteImage.astro';
+import { establishmentGuides } from '../data/establishment-guides';
+import { projects } from '../data/projects';
+
+interface Props { compact?: boolean; headingLevel?: 'h2' | 'h3' | 'h4' }
+const { compact = false, headingLevel = 'h2' } = Astro.props;
+const Heading = headingLevel;
+const count = (category: string) => projects.filter((p) => p.category === category).length;
+const guide = (slug: string) => establishmentGuides.find((g) => g.slug === slug)!;
+
+const offers = [
+  {
+    slug: 'radiologie', title: 'Centre de radiologie', image: guide('radiologie').image,
+    meta: `${guide('radiologie').serviceOffer!.lots.length} prestations · plan interactif`,
+    text: 'Plombage des salles, renfort IRM, réseaux, finitions et façade, salle par salle.',
+    refs: count('imagerie'), refsLabel: 'centres d’imagerie', href: '/etablissements/radiologie', cta: 'Voir les prestations',
+  },
+  {
+    slug: 'dialyse', title: 'Centre de dialyse', image: guide('dialyse').image,
+    meta: `${guide('dialyse').serviceOffer!.lots.length} prestations · tout corps d’état`,
+    text: 'Électricité et groupe électrogène, climatisation, plomberie, ascenseur et finitions.',
+    refs: count('dialyse'), refsLabel: 'centre de dialyse', href: '/etablissements/dialyse', cta: 'Voir les prestations',
+  },
+  {
+    slug: 'clinique', title: 'Clinique', image: guide('clinique').image,
+    meta: `${guide('clinique').serviceOffer!.lots.length} prestations · lots techniques & second œuvre`,
+    text: 'Électricité MT/BT, sécurité incendie, traitement d’air, fluides médicaux, sols médicaux et monte-malades.',
+    refs: count('clinique'), refsLabel: 'cliniques', href: '/etablissements/clinique', cta: 'Voir les prestations',
+  },
+];
+---
+<ul role="list" class:list={['offers', { 'is-compact': compact }]}>
+  {offers.map((o) => (
+    <li>
+      <a href={o.href} class="offer" data-cursor="Voir">
+        <span class="offer-media">
+          <Image src={o.image} alt="" widths={[400, 700]} sizes="(max-width: 48rem) 100vw, 33vw" />
+          <span class="label offer-meta">{o.meta}</span>
+        </span>
+        <span class="offer-body">
+          <Heading class="display offer-title">{o.title}</Heading>
+          <span class="offer-text">{o.text}</span>
+          <span class="offer-foot">
+            <span class="label">{o.refs} {o.refsLabel} dans nos références</span>
+            <span class="offer-cta">{o.cta} <span aria-hidden="true">→</span></span>
+          </span>
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-m); }
+  .offer { display: grid; grid-template-rows: auto 1fr; height: 100%; background: var(--white); color: var(--text); text-decoration: none; box-shadow: 0 1px 0 var(--line); transition: transform .6s var(--ease-out), box-shadow .6s var(--ease-out); }
+  .offer:hover { transform: translateY(-4px); box-shadow: 0 30px 50px -30px rgb(var(--ink-rgb) / .45); }
+  .offer-media { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--ink); }
+  .offer-media :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out); }
+  .offer:hover .offer-media :global(img) { transform: scale(1.05); }
+  .offer-meta { position: absolute; left: .85rem; top: .85rem; padding: .35rem .6rem; background: rgb(var(--ink-rgb) / .85); color: var(--highlight); font-size: .625rem; }
+  .offer-body { display: grid; gap: .6rem; align-content: start; padding: var(--space-m); }
+  .offer-title { font-size: var(--step-2); color: var(--ink); }
+  .offer-text { color: var(--muted); line-height: 1.5; }
+  .offer-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; margin-top: .5rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+  .offer-foot .label { color: var(--muted); font-size: .5625rem; }
+  .offer-cta { color: var(--brand); font-weight: 600; }
+  .offer-cta span { display: inline-block; transition: transform .4s var(--ease-out); }
+  .offer:hover .offer-cta span { transform: translateX(4px); }
+  .is-compact .offer-media { aspect-ratio: 16 / 8; }
+  .is-compact .offer-body { padding: var(--space-s) var(--space-m) var(--space-m); }
+  @media (max-width: 62rem) { .offers { grid-template-columns: 1fr; } .offer-media { aspect-ratio: 16 / 8; } }
+  @media (prefers-reduced-motion: reduce) { .offer, .offer-media :global(img) { transition: none; } }
+</style>

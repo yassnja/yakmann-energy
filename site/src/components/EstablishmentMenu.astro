@@ -1,0 +1,58 @@
+---
+import { establishmentTypes, establishmentHref } from '../data/establishments';
+interface Props { variant?: 'desktop' | 'mobile'; }
+const { variant = 'desktop' } = Astro.props;
+const current = Astro.url.pathname.replace(/\/$/, '');
+---
+<details class:list={['establishment-menu', variant]} data-establishment-menu>
+  <summary>Établissements <span aria-hidden="true">⌄</span></summary>
+  <div class="submenu-panel">
+    <p class="label">Un parcours pour chaque projet</p>
+    <ul role="list" class="submenu-list">
+      {establishmentTypes.map(type => (
+        <li><a href={establishmentHref(type)} aria-current={current === establishmentHref(type) ? 'page' : undefined}>
+          <span>{type.name}</span><small>{type.status === 'published' ? (type.pageKind === 'services' ? 'Voir les prestations' : 'Voir le guide') : 'Demander un devis'}</small>
+        </a></li>
+      ))}
+    </ul>
+    <a class="all-types" href="/prestations/">Toutes nos prestations <span aria-hidden="true">→</span></a>
+  </div>
+</details>
+<style>
+  .establishment-menu { position: relative; }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; cursor: pointer; list-style: none; font-size: .9375rem; font-weight: 500; }
+  summary::-webkit-details-marker { display: none; }
+  summary span { transition: rotate .2s; }
+  [open] > summary span { rotate: 180deg; }
+  .submenu-panel { background: var(--paper); padding: 1.5rem; border: 1px solid var(--line); color: var(--text); }
+  .desktop .submenu-panel { position: absolute; top: calc(100% + .75rem); left: -1rem; width: min(42rem, 88vw); max-height: calc(100dvh - var(--header-h) - 2rem); overflow-y: auto; box-shadow: 0 12px 30px rgb(var(--ink-rgb) / .1); }
+  .submenu-panel > .label { font-size: .625rem; color: var(--muted); margin-bottom: 1rem; }
+  .submenu-list { display: grid; gap: .25rem 1rem; }
+  .desktop .submenu-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .submenu-list a { display: grid; gap: .2rem; min-height: 64px; padding: .65rem; text-decoration: none; border-bottom: 1px solid var(--line); font-size: .875rem; }
+  .submenu-list a:hover, .submenu-list a[aria-current='page'] { background: var(--accent-soft); color: var(--brand); }
+  .submenu-list small { color: var(--muted); font-size: .6875rem; }
+  .all-types { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.25rem; font-weight: 600; font-size: .875rem; text-decoration: none; color: var(--brand); }
+  .mobile summary { font-family: var(--font-display); font-size: var(--step-3); padding-block: 1.1rem; border-bottom: 1px solid var(--line); }
+  .mobile .submenu-panel { padding: 1rem; margin-block: .5rem; }
+</style>
+<script>
+  const menus = [...document.querySelectorAll<HTMLDetailsElement>('[data-establishment-menu]')];
+  menus.forEach(menu => {
+    menu.addEventListener('toggle', () => {
+      if (menu.open) menus.forEach(other => { if (other !== menu) other.open = false; });
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.open) {
+        event.preventDefault();
+        event.stopPropagation();
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    });
+    menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => { menu.open = false; }));
+  });
+  document.addEventListener('click', event => {
+    menus.forEach(menu => { if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false; });
+  });
+</script>

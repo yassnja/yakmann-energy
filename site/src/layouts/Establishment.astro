@@ -1,0 +1,254 @@
+---
+import { Image } from 'astro:assets';
+import Base from './Base.astro';
+import SectionHead from '../components/SectionHead.astro';
+import ProjectChecklist from '../components/ProjectChecklist.astro';
+import Contact from '../components/Contact.astro';
+import EstablishmentServices from '../components/EstablishmentServices.astro';
+import { company } from '../data/company';
+import type { EstablishmentGuide, EstablishmentType } from '../data/establishments';
+
+interface Props { guide: EstablishmentGuide; type: EstablishmentType; }
+const { guide, type } = Astro.props;
+const hasChecklist = guide.checklist.length > 0;
+const hasFaq = guide.faq.length > 0;
+const sections = [
+  ['introduction', 'Introduction'], ['etapes', 'Étapes du projet'], ['equipements', 'Équipements'],
+  ['reglementation', 'Normes et démarches'], ['budget', 'Budget et délais'], ['erreurs', 'Erreurs à éviter'],
+  ...(hasChecklist ? [['checklist', 'Checklist']] : []),
+  ...(hasFaq ? [['faq', 'Questions fréquentes']] : []),
+  ['contact', 'Demander un devis'],
+];
+const dateLabel = new Intl.DateTimeFormat('fr-MA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${guide.reviewedAt}T12:00:00Z`));
+const sourcesFor = (ids: string[] = []) => guide.sources.filter(source => ids.includes(source.id));
+const absolute = (path: string) => Astro.site ? new URL(path, Astro.site).href : path;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebPage', name: guide.title, description: guide.description, inLanguage: 'fr-MA', publisher: { '@type': 'Organization', name: company.name }, ...(Astro.site ? { url: absolute(`/etablissements/${guide.slug}`) } : {}) },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Accueil', item: absolute('/') },
+      { '@type': 'ListItem', position: 2, name: 'Prestations', item: absolute('/prestations/') },
+      { '@type': 'ListItem', position: 3, name: type.name, item: absolute(`/etablissements/${guide.slug}`) },
+    ] },
+    ...(guide.serviceOffer ? [{
+      '@type': 'Service', name: guide.title,
+      provider: { '@type': 'Organization', name: company.name },
+      areaServed: { '@type': 'Country', name: 'Maroc' },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog', name: guide.serviceOffer.copy.catalogName,
+        itemListElement: guide.serviceOffer.lots.map((lot, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Service', name: lot.title, description: lot.summary } })),
+      },
+    }] : []),
+  ],
+};
+---
+<Base title={`${guide.title} — ${company.name}`} description={guide.description} jsonLd={jsonLd}>
+  {guide.serviceOffer ? <EstablishmentServices guide={guide} type={type} offer={guide.serviceOffer} /> : <>
+  <article class="establishment-guide">
+    <header class="guide-hero container" id="introduction">
+      <nav class="breadcrumb" aria-label="Fil d’Ariane">
+        <ol role="list"><li><a href="/">Accueil</a></li><li><a href="/prestations/">Prestations</a></li><li aria-current="page">{type.name}</li></ol>
+      </nav>
+      <div class="guide-hero-grid">
+        <div class="guide-intro">
+          <p class="label trace">Guide d’aménagement · Maroc</p>
+          <p class="guide-type">{type.name}</p>
+          <h1 class="display">{guide.heading}</h1>
+          {guide.introduction.map((paragraph, i) => <p class:list={[{ lead: i === 0 }]}>{paragraph}</p>)}
+          <div class="guide-actions"><a class="btn" href="#contact">Demander un devis <span aria-hidden="true">→</span></a><a class="link-underline" href={hasChecklist ? '#checklist' : '#etapes'}>{hasChecklist ? 'Préparer mon projet' : 'Voir les étapes'}</a></div>
+        </div>
+        <figure class="guide-photo">
+          <Image src={guide.image} alt={guide.imageAlt} width={960} widths={[480, 768, 960]} sizes="(min-width: 70rem) 42vw, 100vw" loading="eager" />
+          <figcaption>{guide.imageCaption}</figcaption>
+        </figure>
+      </div>
+      <ul class="guide-highlights" role="list">{guide.highlights.map(item => <li><h2>{item.title}</h2><p>{item.text}</p></li>)}</ul>
+      <aside class="guide-notice" aria-label="Portée du guide">
+        <p><strong>Un repère pour préparer votre projet.</strong> Informations réglementaires, budgets et délais indicatifs, à vérifier auprès des autorités compétentes et des spécialistes mandatés. Ce guide ne remplace pas les études ou autorisations du projet.</p>
+        <p>Sources consultées le <time datetime={guide.reviewedAt}>{dateLabel}</time> · <a href="#sources">Consulter les références</a></p>
+      </aside>
+    </header>
+
+    <div class="container guide-body">
+      <nav class="guide-toc" aria-label="Sommaire du guide">
+        <p class="label">Dans ce guide</p>
+        <ol role="list">{sections.map(([id, label], i) => <li><a href={`#${id}`}><span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{label}</a></li>)}</ol>
+      </nav>
+      <div class="guide-content">
+        <section class="guide-section" id="etapes" aria-labelledby="steps-title">
+          <SectionHead index="02" kicker="Le parcours" id="steps-title" title="Les étapes pour aménager votre centre.">
+            <p slot="aside">Un ordre de coordination pour préparer le chantier. Études, démarches et consultations peuvent avancer en parallèle selon les validations obtenues.</p>
+          </SectionHead>
+          <ol role="list" class="timeline">
+            {guide.steps.map((step, i) => (
+              <li class="timeline-step">
+                <span class="step-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <div class="step-body">
+                  <h3>{step.title}</h3><p>{step.text}</p>
+                  <dl><div><dt>Livrable à préparer</dt><dd>{step.deliverable}</dd></div><div><dt>Point de vigilance</dt><dd>{step.caution}</dd></div></dl>
+                  {step.sources && <p class="source-links">Repères : {sourcesFor(step.sources).map(source => <a href={`#source-${source.id}`}>{source.label}</a>)}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section class="guide-section" id="equipements" aria-labelledby="equipment-title">
+          <SectionHead index="03" kicker="Le plateau technique" id="equipment-title" title="Les équipements, selon votre programme.">
+            <p slot="aside">Tous ces équipements ne sont pas nécessaires à chaque centre. Leur sélection relève du programme médical ; l’aménagement prépare les interfaces des modèles retenus.</p>
+          </SectionHead>
+          <ul class="equipment-grid" role="list">{guide.equipment.map((item, i) => <li><span class="label item-number">{String(i + 1).padStart(2, '0')}</span><h3>{item.name}</h3><p>{item.description}</p><p class="equipment-planning"><strong>À anticiper</strong>{item.planning}</p></li>)}</ul>
+        </section>
+
+        <section class="guide-section" id="reglementation" aria-labelledby="regulations-title">
+          <SectionHead index="04" kicker="Les points à valider" id="regulations-title" title="Normes, réglementation et démarches.">
+            <p slot="aside">Les références ci-dessous orientent la préparation du dossier. Leur applicabilité et leur actualité doivent être confirmées pour le statut, la région et les activités de votre établissement.</p>
+          </SectionHead>
+          <div class="regulations-list">{guide.regulations.map(rule => <div class="regulation"><h3>{rule.title}</h3><p>{rule.text}</p><p class="verification"><strong>À vérifier pour votre projet :</strong> {rule.verify}</p>{rule.sources.length > 0 && <p class="source-links">Sources : {sourcesFor(rule.sources).map(source => <a href={`#source-${source.id}`}>{source.label}</a>)}</p>}</div>)}</div>
+          <div class="guide-sources" id="sources">
+            <h3>Références et portée des sources</h3>
+            <p>Consultées le {dateLabel}. Les recommandations internationales et les documents d’un fabricant ne constituent pas une réglementation marocaine.</p>
+            <ul role="list">{guide.sources.map(source => <li id={`source-${source.id}`}><a href={source.url} rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a><p>{source.scope}</p></li>)}</ul>
+          </div>
+        </section>
+
+        <section class="guide-section" id="budget" aria-labelledby="budget-title">
+          <SectionHead index="05" kicker="Le cadrage" id="budget-title" title="Budget estimatif et délais à confirmer." />
+          <p class="budget-note">{guide.budgetNote}</p>
+          <h3 id="budget-table-title">Construire une enveloppe par poste</h3>
+          <p class="table-help">Sur petit écran, faites défiler le tableau horizontalement.</p>
+          <div class="table-scroll" role="region" aria-labelledby="budget-table-title" tabindex="0">
+            <table><caption class="visually-hidden">Postes de budget indicatifs, montants à vérifier</caption><thead><tr><th scope="col">Poste</th><th scope="col">Périmètre</th><th scope="col">Fourchette indicative</th><th scope="col">Facteurs de variation</th></tr></thead><tbody>{guide.budget.map(row => <tr><th scope="row">{row.scenario}</th><td>{row.scope}</td><td><span class="to-verify">{row.range}</span></td><td>{row.driver}</td></tr>)}</tbody></table>
+          </div>
+          <h3 id="schedule-table-title">Préparer le calendrier du projet</h3>
+          <div class="table-scroll" role="region" aria-labelledby="schedule-table-title" tabindex="0">
+            <table><caption class="visually-hidden">Phases du calendrier, délais à vérifier</caption><thead><tr><th scope="col">Phase</th><th scope="col">Délai indicatif</th><th scope="col">Ce qui conditionne le délai</th></tr></thead><tbody>{guide.schedule.map(row => <tr><th scope="row">{row.phase}</th><td><span class="to-verify">{row.range}</span></td><td>{row.dependency}</td></tr>)}</tbody></table>
+          </div>
+          <a class="btn btn--ghost" href="#contact">Faire chiffrer mon projet <span aria-hidden="true">→</span></a>
+        </section>
+
+        <section class="guide-section" id="erreurs" aria-labelledby="mistakes-title">
+          <SectionHead index="06" kicker="Les points de vigilance" id="mistakes-title" title="Les erreurs à éviter, dès la conception." />
+          <ul class="mistakes" role="list">{guide.mistakes.map((item, i) => <li><span class="label" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><div><h3>{item.title}</h3><p>{item.solution}</p></div></li>)}</ul>
+        </section>
+
+        {hasChecklist && <section class="guide-section" id="checklist" aria-labelledby="checklist-title">
+          <SectionHead index="07" kicker="Votre outil de préparation" id="checklist-title" title="Une checklist pour garder le fil.">
+            <p slot="aside">Cochez les points préparés ou téléchargez une version texte à partager avec votre équipe. L’enregistrement local, lorsqu’il est disponible, reste limité à ce navigateur.</p>
+          </SectionHead>
+          <ProjectChecklist slug={guide.slug} version={guide.checklistVersion} items={guide.checklist} />
+        </section>}
+
+        {hasFaq && <section class="guide-section" id="faq" aria-labelledby="faq-title">
+          <SectionHead index={hasChecklist ? '08' : '07'} kicker="Questions fréquentes" id="faq-title" title="Avant de lancer votre projet." />
+          <div class="guide-faq">{guide.faq.map(item => <details><summary><h3>{item.question}</h3><span aria-hidden="true">+</span></summary><p>{item.answer}</p></details>)}</div>
+          <a class="btn" href="#contact">Contacter un expert <span aria-hidden="true">→</span></a>
+        </section>}
+      </div>
+    </div>
+  </article>
+  <Contact projectType={type.projectType} context={type.name} sectionIndex={String(7 + Number(hasChecklist) + Number(hasFaq)).padStart(2, '0')} heading={guide.cta.heading} intro={guide.cta.description} messagePlaceholder={guide.cta.placeholder} />
+  </>}
+</Base>
+<style>
+  .guide-hero { padding-top: calc(var(--header-h) + 1.5rem); padding-bottom: var(--space-xl); }
+  .breadcrumb { font-size: .75rem; color: var(--muted); margin-bottom: 2rem; }
+  .breadcrumb ol { display: flex; flex-wrap: wrap; gap: .4rem .6rem; }
+  .breadcrumb li + li::before { content: '/'; padding-right: .6rem; }
+  .breadcrumb a { text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .guide-hero-grid { display: grid; gap: 2rem; align-items: start; }
+  .guide-intro { display: grid; gap: 1.25rem; }
+  .guide-intro > .trace { font-size: .625rem; }
+  .guide-type { color: var(--brand); font-weight: 600; font-size: .875rem; }
+  h1 { font-size: clamp(2.25rem, 4.2vw, 4.5rem); max-width: 16ch; overflow-wrap: break-word; }
+  .guide-intro > p:not(.trace, .guide-type) { color: var(--muted); }
+  .guide-intro .lead { font-size: clamp(1.125rem, 1.5vw, 1.3rem); color: var(--text) !important; }
+  .guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-block: .5rem; }
+  .guide-actions > .link-underline { font-size: .875rem; }
+  .guide-photo { background: var(--paper-2); min-width: 0; }
+  .guide-photo img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; }
+  figcaption { padding: 1rem; font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-top: 0; }
+  .guide-highlights { display: grid; gap: 1.25rem; margin-block: 2.5rem; }
+  .guide-highlights li { border-top: 2px solid var(--brand); padding-top: 1rem; }
+  .guide-highlights h2 { font-size: 1rem; font-family: var(--font-display); margin-bottom: .5rem; }
+  .guide-highlights p { font-size: .875rem; color: var(--muted); }
+  .guide-notice { padding: 1.25rem; background: var(--accent-soft); border-left: 3px solid var(--brand); font-size: .8125rem; }
+  .guide-notice p + p { margin-top: .5rem; color: var(--muted); }
+  .guide-body { display: grid; min-width: 0; }
+  .guide-toc { border-block: 1px solid var(--line); padding-block: 1.25rem; }
+  .guide-toc > .label { color: var(--muted); font-size: .625rem; margin-bottom: .75rem; }
+  .guide-toc ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; }
+  .guide-toc a { display: flex; align-items: baseline; gap: .5rem; min-height: 44px; padding-block: .5rem; font-size: .8125rem; text-decoration: none; }
+  .guide-toc a span { color: var(--brand); font-family: var(--font-mono); font-size: .625rem; }
+  .guide-toc a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
+  .guide-content { min-width: 0; }
+  .guide-section { padding-block: var(--space-xl); border-bottom: 1px solid var(--line); scroll-margin-top: 1rem; }
+  .guide-section:last-child { border-bottom: 0; }
+  .guide-section :global(.section-title) { font-size: clamp(1.8rem, 3vw, 3rem); max-width: 24ch; }
+  .guide-section :global(.section-head) { margin-bottom: 2rem; }
+  .guide-section h3 { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.35; letter-spacing: -.02em; margin-bottom: .75rem; }
+  .timeline-step { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 1rem; position: relative; padding-bottom: 2.5rem; }
+  .timeline-step::before { content: ''; position: absolute; left: 1.125rem; top: 2.25rem; bottom: 0; border-left: 1px solid var(--line); }
+  .timeline-step:last-child { padding-bottom: 0; }
+  .timeline-step:last-child::before { display: none; }
+  .step-index { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: var(--brand); color: var(--white); font-family: var(--font-mono); font-size: .75rem; border-radius: 50%; }
+  .step-body > p { font-size: .9375rem; color: var(--muted); }
+  .step-body dl { display: grid; gap: 1rem; padding: 1rem; background: var(--white); border: 1px solid var(--line); margin-top: 1rem; font-size: .8125rem; }
+  .step-body dt { font-weight: 600; color: var(--brand); margin-bottom: .2rem; }
+  .source-links { display: flex; flex-wrap: wrap; gap: .4rem .75rem; font-size: .75rem !important; margin-top: .75rem; color: var(--muted); }
+  .source-links a { color: var(--brand); text-underline-offset: .2em; }
+  .equipment-grid { display: grid; gap: 1rem; }
+  .equipment-grid li { padding: 1.5rem; border: 1px solid var(--line); background: var(--white); }
+  .item-number { display: block; color: var(--brand); margin-bottom: 1rem; font-size: .625rem; }
+  .equipment-grid p { font-size: .875rem; color: var(--muted); }
+  .equipment-planning { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1rem; }
+  .equipment-planning strong { display: block; color: var(--brand); margin-bottom: .25rem; font-size: .75rem; }
+  .regulation { padding-block: 1.5rem; border-top: 1px solid var(--line); }
+  .regulation p { font-size: .9375rem; color: var(--muted); }
+  .regulation .verification { margin-top: 1rem; color: var(--text); }
+  .guide-sources { margin-top: 2rem; padding: 1.5rem; background: var(--paper-2); font-size: .8125rem; }
+  .guide-sources > p { color: var(--muted); margin-bottom: 1.5rem; }
+  .guide-sources ul { display: grid; gap: 1rem; }
+  .guide-sources a { color: var(--brand); font-weight: 600; text-underline-offset: .2em; }
+  .guide-sources li p { color: var(--muted); margin-top: .25rem; }
+  .budget-note { margin-bottom: 2rem; font-size: .9375rem; color: var(--muted); }
+  .table-help { font-size: .75rem; color: var(--muted); margin-bottom: .75rem; }
+  .table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); margin-bottom: 2rem; }
+  table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: .8125rem; line-height: 1.6; background: var(--white); }
+  th, td { text-align: left; vertical-align: top; padding: 1rem; border-bottom: 1px solid var(--line); }
+  thead { background: var(--ink); color: var(--white); }
+  tbody th { color: var(--brand); min-width: 9rem; }
+  td { min-width: 10rem; }
+  tr:last-child > * { border-bottom: 0; }
+  .to-verify { font-weight: 600; }
+  .mistakes li { display: flex; gap: 1.25rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+  .mistakes .label { flex: none; color: var(--brand); padding-top: .2rem; }
+  .mistakes p { color: var(--muted); font-size: .9375rem; }
+  .guide-faq { margin-bottom: 2rem; }
+  .guide-faq details { border-top: 1px solid var(--line); }
+  .guide-faq details:last-child { border-bottom: 1px solid var(--line); }
+  .guide-faq summary { display: flex; align-items: start; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; min-height: 48px; list-style: none; cursor: pointer; }
+  .guide-faq summary::-webkit-details-marker { display: none; }
+  .guide-faq summary h3 { font-size: 1rem; margin: 0; }
+  .guide-faq summary > span { flex: none; color: var(--brand); font-size: 1.25rem; line-height: 1; }
+  .guide-faq [open] summary > span { rotate: 45deg; }
+  .guide-faq details > p { font-size: .9375rem; color: var(--muted); padding-bottom: 1.5rem; max-width: 70ch; }
+  @media (min-width: 42rem) {
+    .guide-highlights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .equipment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .step-body dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .guide-toc ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 70rem) {
+    .guide-hero-grid { grid-template-columns: 1.1fr 1fr; gap: var(--space-xl); }
+    .guide-photo { position: sticky; top: calc(var(--header-h) + 1rem); }
+    .guide-photo img { aspect-ratio: 4 / 5; }
+    .guide-body { grid-template-columns: 13rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); }
+    .guide-toc { position: sticky; top: calc(var(--header-h) + 1rem); align-self: start; margin-top: var(--space-xl); }
+    .guide-toc ol { grid-template-columns: 1fr; }
+    .timeline-step { grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1.25rem; }
+    .timeline-step::before { left: 1.25rem; top: 2.5rem; }
+    .step-index { width: 2.5rem; height: 2.5rem; }
+  }
+</style>

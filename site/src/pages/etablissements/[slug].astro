@@ -1,0 +1,17 @@
+---
+import Establishment from '../../layouts/Establishment.astro';
+import { establishmentGuides } from '../../data/establishment-guides';
+import { establishmentTypes } from '../../data/establishments';
+import type { EstablishmentGuide, EstablishmentType } from '../../data/establishments';
+
+export function getStaticPaths() {
+  return establishmentGuides.map(guide => {
+    const type = establishmentTypes.find(item => item.slug === guide.slug && item.status === 'published');
+    if (!type) throw new Error(`Missing published establishment type: ${guide.slug}`);
+    return { params: { slug: guide.slug }, props: { guide, type } };
+  });
+}
+interface Props { guide: EstablishmentGuide; type: EstablishmentType; }
+const { guide, type } = Astro.props;
+---
+<Establishment guide={guide} type={type} />

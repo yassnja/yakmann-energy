@@ -1,0 +1,123 @@
+---
+// « De la perspective à la réalité » : la perspective 3D de la présentation et la
+// photo livrée se superposent ; un curseur (input range accessible) les compare.
+import Image from './SiteImage.astro';
+import type { Project } from '../data/projects';
+
+interface Props { project: Project; }
+const { project } = Astro.props;
+const pairs = (project.story.compare ?? []).map((pair) => ({
+  ...pair,
+  before: project.photos[pair.before - 1],
+  after: project.photos[pair.after - 1],
+}));
+---
+{pairs.length > 0 && (
+  <section class="compare-wrap on-ink" aria-labelledby="compare-title">
+    <div class="container">
+      <header class="compare-head">
+        <p class="label trace">Conception → réalisation</p>
+        <h2 class="display" id="compare-title">De la perspective à la réalité.</h2>
+        <p>La perspective 3D du projet laisse place à l’espace livré. Faites glisser le curseur pour comparer à votre rythme.</p>
+      </header>
+      <div class:list={['compare-list', { 'is-pair': pairs.length > 1 }]}>
+        {pairs.map((pair) => (
+          <figure class:list={['compare', { 'is-portrait': pair.after.height > pair.after.width }]} data-compare style={`--pos: 50%; --ratio: ${pair.after.width} / ${pair.after.height}`}>
+            <div class="compare-stage">
+              <Image src={pair.after} alt={`${pair.label} livrée — ${project.name}`} widths={[640, 1024, 1500]} sizes="(max-width: 62rem) 100vw, 60vw" class="compare-img" />
+              <div class="compare-before" aria-hidden="true">
+                <Image src={pair.before} alt="" widths={[640, 1024, 1500]} sizes="(max-width: 62rem) 100vw, 60vw" class="compare-img" />
+              </div>
+              <span class="compare-tag is-before label" aria-hidden="true">Perspective 3D</span>
+              <span class="compare-tag is-after label" aria-hidden="true">{pair.stage ?? 'Réalisé'}</span>
+              <span class="compare-handle" aria-hidden="true"><span>⟷</span></span>
+              <input class="compare-range" type="range" min="0" max="100" value="50" aria-label={`Comparer la perspective 3D et la réalisation : ${pair.label}`} data-compare-range />
+            </div>
+            <figcaption><span class="label">{pair.label}</span> Perspective 3D et photo de l’espace {pair.stage ? `en ${pair.stage.toLowerCase()}` : 'livré'}, {project.name}.</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .compare-wrap { background: var(--ink-deep); color: var(--white); padding-block: var(--space-xl); }
+  .compare-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); }
+  .compare-head h2 { font-size: var(--step-4); max-width: 18ch; }
+  .compare-head p:last-child { color: var(--muted-on-ink); max-width: 46ch; }
+  .compare-list { display: grid; gap: var(--space-l); }
+  .compare-list.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare-stage { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #000; touch-action: pan-y; }
+  .is-pair .compare-stage { aspect-ratio: 4 / 3; }
+  /* Paires verticales : on garde le format des photos plutôt que d’en recadrer le centre. */
+  .compare.is-portrait { width: min(100%, 30rem); margin-inline: auto; }
+  .compare.is-portrait .compare-stage { aspect-ratio: var(--ratio); }
+  .compare-stage :global(.compare-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .compare-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+  .compare-handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; background: var(--highlight); transform: translateX(-1px); pointer-events: none; }
+  .compare-handle span { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--highlight); color: var(--ink-deep); font-size: 1.1rem; transform: translate(-50%, -50%); box-shadow: 0 0 0 6px rgb(100 212 209 / .25); transition: transform .3s var(--ease-out); }
+  .compare-stage:hover .compare-handle span { transform: translate(-50%, -50%) scale(1.08); }
+  .compare-tag { position: absolute; top: 1rem; padding: .35rem .6rem; font-size: .625rem; background: rgb(3 44 50 / .78); color: #fff; pointer-events: none; }
+  .compare-tag.is-before { left: 1rem; }
+  .compare-tag.is-after { right: 1rem; color: var(--highlight); }
+  .compare-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .compare-range:focus-visible + .compare-handle, .compare-stage:has(.compare-range:focus-visible) .compare-handle span { outline: 2px solid #fff; outline-offset: 3px; }
+  figcaption { margin-top: .75rem; color: var(--muted-on-ink); font-size: .8125rem; }
+  figcaption .label { color: var(--highlight); margin-right: .5rem; font-size: .625rem; }
+  @media (max-width: 62rem) { .compare-list.is-pair { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  // Lecture automatique : chaque comparaison s'ouvre sur la perspective 3D,
+  // puis, 2 s après son entrée dans la vue, le rideau glisse vers l'espace livré
+  // et revient, en boucle tant qu'elle reste visible. Dès que le visiteur touche
+  // au curseur, l'animation s'arrête et lui laisse la main.
+  const START = 2000;    // délai avant le premier balayage
+  const HOLD = 3000;     // temps d'observation de chaque image
+  const SWEEP = 1800;    // durée d'un balayage
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-compare]').forEach((figure) => {
+    const range = figure.querySelector<HTMLInputElement>('[data-compare-range]');
+    if (!range) return;
+    const set = (v: number) => { range.value = String(v); figure.style.setProperty('--pos', `${v}%`); };
+    range.addEventListener('input', () => set(Number(range.value)));
+    set(Number(range.value));
+    if (reduce || !('IntersectionObserver' in window)) return;
+
+    let pos = 100;           // 100 % = perspective 3D entière
+    let target = 0;          // prochain objectif : l'espace livré
+    let visible = false;
+    let stopped = false;
+    let timer = 0;
+    let frame = 0;
+    set(pos);
+    figure.classList.add('is-auto');
+
+    const sweep = () => {
+      if (stopped || !visible) return;
+      const from = pos, to = target, start = performance.now();
+      const step = (now: number) => {
+        if (stopped) return;
+        const t = Math.min(1, (now - start) / SWEEP);
+        pos = from + (to - from) * ease(t);
+        set(Math.round(pos * 10) / 10);
+        if (t < 1) { frame = requestAnimationFrame(step); return; }
+        target = to === 0 ? 100 : 0;
+        timer = window.setTimeout(sweep, HOLD);
+      };
+      frame = requestAnimationFrame(step);
+    };
+    const pause = () => { clearTimeout(timer); cancelAnimationFrame(frame); };
+    const stop = () => { if (stopped) return; stopped = true; pause(); figure.classList.remove('is-auto'); };
+    ['pointerdown', 'keydown', 'focusin', 'wheel'].forEach((type) => range.addEventListener(type, stop, { passive: true }));
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      pause();
+      if (visible && !stopped) timer = window.setTimeout(sweep, START);
+    }, { threshold: 0.5 }).observe(figure);
+  });
+</script>

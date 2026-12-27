@@ -1,0 +1,43 @@
+---
+import { getImage } from 'astro:assets';
+import Image from './SiteImage.astro';
+import type { ReferencePhoto } from '../data/establishments';
+interface Props {
+  photo: ReferencePhoto;
+  ratio?: string;
+  sizes?: string;
+  label?: string;
+  fill?: boolean;
+}
+const { photo, ratio = '4 / 3', sizes = '(min-width: 64rem) 40vw, 100vw', label, fill = false } = Astro.props;
+const enhanced = photo.source.kind === 'enhanced';
+const width = enhanced ? photo.image.width : Math.min(1800, photo.image.width);
+const height = Math.round(photo.image.height * width / photo.image.width);
+const full = enhanced ? photo.image : await getImage({ src: photo.image, width, height, format: 'webp', quality: 88 });
+const widths = [320, 480, 768, 1100].filter(width => width <= photo.image.width);
+const sourceLabel = photo.source.page ? `${photo.source.title} · page ${photo.source.page}` : photo.source.title;
+const displayedRatio = enhanced ? `${photo.image.width} / ${photo.image.height}` : ratio;
+---
+<figure class:list={['reference-photo', { 'is-fill': fill && !enhanced }]} data-gallery-card data-reference-id={photo.id} data-source-page={photo.source.page} data-enhanced-photo={enhanced || undefined} style={`--photo-ratio:${displayedRatio}`}>
+  <a class="reference-image" href={full.src} data-reference-preview data-gallery-image data-pswp-width={width} data-pswp-height={height} data-gallery-project={`${photo.project} · ${photo.location}`} data-gallery-caption={photo.caption} data-gallery-source={sourceLabel} data-cropped={!enhanced || undefined} aria-label={`Agrandir : ${photo.caption} — ${photo.project}`}>
+    <Image src={photo.image} alt={photo.alt} width={Math.min(1100, photo.image.width)} widths={widths} sizes={sizes} loading="lazy" decoding="async" />
+    {label && <span class="reference-label">{label}</span>}
+    <span class="reference-zoom" aria-hidden="true">↗</span>
+  </a>
+  <figcaption><span>{photo.caption}</span><small>{photo.project} · {photo.location}</small></figcaption>
+</figure>
+<style>
+  .reference-photo { min-width: 0; }
+  .reference-photo.is-fill { display: flex; flex-direction: column; height: 100%; }
+  .is-fill .reference-image { flex: 1; min-height: 18rem; }
+  .is-fill .reference-image img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+  .reference-image { position: relative; display: block; overflow: hidden; background: var(--paper-2); color: var(--white); }
+  .reference-image img { width: 100%; aspect-ratio: var(--photo-ratio); object-fit: cover; transition: transform .5s var(--ease-out); }
+  .reference-image:hover img { transform: scale(1.025); }
+  .reference-zoom { position: absolute; right: .75rem; bottom: .75rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: var(--ink); color: var(--white); font-size: 1.15rem; border: 1px solid rgb(255 255 255 / .5); }
+  .reference-label { position: absolute; top: .75rem; left: .75rem; max-width: calc(100% - 1.5rem); padding: .45rem .65rem; background: var(--ink); color: var(--white); font-size: .625rem; letter-spacing: .04em; }
+  figcaption { display: grid; gap: .25rem; margin-top: .7rem; color: var(--text); line-height: 1.5; }
+  figcaption > span { font-size: .75rem; }
+  figcaption > small { font-size: .625rem; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .reference-image img { transition: none; } }
+</style>

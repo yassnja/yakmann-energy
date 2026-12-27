@@ -1,11 +1,12 @@
 ---
 import { Image } from 'astro:assets';
-import logo from '../assets/brand/logo.png';
+import logo from '../assets/brand/medico-solution-invest-transparent.png';
 import { company } from '../data/company';
 
+const contactHref = Astro.url.pathname.startsWith('/etablissements/') ? '#contact' : '/#contact';
+
 const links = [
-  { href: '/#expertises', label: 'Expertises' },
-  { href: '/#imagerie', label: 'Salles d’imagerie' },
+  { href: '/prestations/', label: 'Prestations' },
   { href: '/#realisations', label: 'Réalisations' },
   { href: '/#references', label: 'Références' },
 ];
@@ -14,7 +15,7 @@ const links = [
 <header class="site-header" data-header>
   <div class="container bar">
     <a class="brand" href="/" aria-label={`${company.name} — accueil`}>
-      <Image src={logo} alt="" width={110} densities={[1, 2]} loading="eager" />
+      <Image src={logo} alt={company.name} width={180} densities={[1, 2]} loading="eager" />
     </a>
 
     <nav class="nav" aria-label="Navigation principale">
@@ -31,8 +32,8 @@ const links = [
       </ul>
     </nav>
 
-    <a class="btn header-cta" href="/#contact" data-magnetic="0.25">
-      <span class="btn-label">Parler de votre projet</span><span class="arrow" aria-hidden="true">→</span>
+    <a class="btn header-cta" href={contactHref} data-magnetic="0.25">
+      <span class="btn-label">Demander un devis</span><span class="arrow" aria-hidden="true">→</span>
     </a>
 
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-mobile" data-menu-toggle>
@@ -46,7 +47,7 @@ const links = [
   <nav aria-label="Navigation mobile" class="container menu-inner">
     <ol role="list" class="menu-list">
       {
-        [...links, { href: '/#contact', label: 'Contact' }].map((l, i) => (
+        [...links, { href: contactHref, label: 'Contact' }].map((l, i) => (
           <li>
             <a href={l.href} class="menu-link display" data-menu-link>
               <span class="label">{String(i + 1).padStart(2, '0')}</span>
@@ -74,10 +75,14 @@ const links = [
       box-shadow 0.3s;
   }
   .site-header.is-scrolled {
-    background: rgb(245 247 250 / 0.96);
+    background: rgb(243 250 249 / 0.96);
     backdrop-filter: saturate(1.4) blur(12px);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
     box-shadow: 0 1px 0 var(--line);
+  }
+  .site-header:has(details[open]) {
+    background: var(--paper);
+    transform: none;
   }
   .site-header.is-hidden:not(.menu-open) {
     transform: translateY(-100%);
@@ -91,7 +96,7 @@ const links = [
   .brand {
     flex: none;
     display: block;
-    width: clamp(96px, 8vw, 110px);
+    width: clamp(155px, 14vw, 180px);
   }
   .brand img {
     width: 100%;
@@ -217,7 +222,7 @@ const links = [
     font-weight: 500;
   }
 
-  @media (max-width: 62rem) {
+  @media (max-width: 70rem) {
     .nav,
     .header-cta {
       display: none;
@@ -226,7 +231,7 @@ const links = [
       display: grid;
     }
   }
-  @media (min-width: 62.001rem) {
+  @media (min-width: 70.001rem) {
     .menu {
       display: none;
     }
@@ -244,9 +249,10 @@ const links = [
   let ticking = false;
   const onScroll = () => {
     const y = window.scrollY;
-    const open = toggle.getAttribute('aria-expanded') === 'true';
+    const open = toggle.getAttribute('aria-expanded') === 'true' || Boolean(header.querySelector('details[open]'));
     header.classList.toggle('is-scrolled', open || y > 8);
-    header.classList.toggle('is-hidden', !open && y > 400 && y > lastY);
+    // Un évènement sans déplacement réel ne doit pas faire revenir l'en-tête.
+    if (y !== lastY || open) header.classList.toggle('is-hidden', !open && y > 400 && y > lastY);
     lastY = y;
     ticking = false;
   };
@@ -274,7 +280,8 @@ const links = [
     header.classList.remove('is-hidden');
     header.classList.toggle('is-scrolled', open || window.scrollY > 8);
     document.body.style.overflow = open ? 'hidden' : bodyOverflowBeforeMenu;
-    if (open) menu.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+    if (open) menu.querySelector<HTMLElement>('summary, a')?.focus({ preventScroll: true });
+    else menu.querySelectorAll<HTMLDetailsElement>('details').forEach(details => { details.open = false; });
   };
   toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
   menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
@@ -285,7 +292,7 @@ const links = [
       setOpen(false);
       toggle.focus({ preventScroll: true });
     } else if (e.key === 'Tab') {
-      const focusable = [toggle, ...menu.querySelectorAll<HTMLAnchorElement>('a[href]')];
+      const focusable = [toggle, ...[...menu.querySelectorAll<HTMLElement>('a[href], summary, button')].filter(element => element.getClientRects().length > 0)];
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (e.shiftKey && document.activeElement === first) {
@@ -297,7 +304,7 @@ const links = [
       }
     }
   });
-  window.matchMedia('(min-width: 62.001rem)').addEventListener('change', (e) => {
+  window.matchMedia('(min-width: 70.001rem)').addEventListener('change', (e) => {
     if (e.matches) setOpen(false);
   });
 

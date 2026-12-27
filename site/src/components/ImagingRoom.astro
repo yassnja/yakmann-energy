@@ -1,202 +1,188 @@
 ---
-import { Image } from 'astro:assets';
+// « Une salle, en vrai » : deux salles livrées, photographiées, avec des repères
+// posés sur les ouvrages visibles. Chaque repère renvoie aux prestations du descriptif
+// Radiologie et à la page de la prestation. Positions en % de la photo.
+import Image from './SiteImage.astro';
 import SectionHead from './SectionHead.astro';
-import ImagingModel from './ImagingModel.astro';
-import { projectPhoto } from '../data/projects';
+import { projectPhoto, projects } from '../data/projects';
+import { radiologyGuide } from '../data/establishments/radiology';
+const lotTitle = (id: string) => radiologyGuide.serviceOffer?.lots.find((l) => l.id === id)?.title ?? '';
 
-const layers = [
-  { id: 'plomb', title: 'Plombage des parois', location: 'Dans les murs', text: 'Une protection au plomb intégrée aux parois des salles de radiologie concernées.', x: 29, y: 40 },
-  { id: 'elec', title: 'Courant fort & courant faible', location: 'Du tableau aux équipements', text: 'L’alimentation des appareils, l’éclairage et les réseaux nécessaires au fonctionnement de la salle.', x: 16.5, y: 56 },
-  { id: 'air', title: 'Climatisation & traitement d’air', location: 'Au-dessus du plafond', text: 'Les gaines distribuent l’air et participent à l’évacuation de la chaleur des équipements.', x: 48.5, y: 17.5 },
-  { id: 'sol', title: 'Revêtements de sol & muraux', location: 'Sur les surfaces de la salle', text: 'Les finitions de sol et de parois adaptées au projet, avec les revêtements spécifiques prévus pour les blocs opératoires.', x: 42, y: 81 },
-  { id: 'rx', title: 'Contrôle des fuites de rayons X', location: 'Autour de la salle', text: 'La protection radiologique est vérifiée autour des salles utilisant les rayons X.', x: 87.5, y: 56 },
-  { id: 'smsi', title: 'Désenfumage & SMSI', location: 'Dans les réseaux de sécurité', text: 'Le désenfumage, les asservissements et le système de mise en sécurité incendie complètent les installations.', x: 71.5, y: 31 },
+interface Spot { title: string; text: string; x: number; y: number; lots: string[]; service: string }
+const rooms: { id: string; tab: string; project: string; photo: number; alt: string; spots: Spot[] }[] = [
+  {
+    id: 'radio',
+    tab: 'Salle de radio X',
+    project: 'radiopole',
+    photo: 3,
+    alt: 'Salle de radiographie livrée au Centre de radiologie Radiopôle, Casablanca : habillage mural, faux plafond à lignes lumineuses et sol PVC',
+    spots: [
+      { title: 'Parois plombées, puis habillées', text: 'Derrière l’habillage teinte bois, les parois de la salle reçoivent leur protection au plomb avant la pose des panneaux.', x: 31, y: 47, lots: ['10'], service: 'plombage-radiologie' },
+      { title: 'Climatisation de la salle', text: 'Un split mural, avec ses liaisons frigorifiques et ses condensats intégrés aux parois et au plafond.', x: 44, y: 36, lots: ['03'], service: 'climatisation-vmc' },
+      { title: 'Coffret électrique de salle', text: 'L’alimentation dédiée et les commandes de la salle, raccordées depuis le tableau de radiologie.', x: 53.5, y: 42, lots: ['01'], service: 'electricite' },
+      { title: 'Faux plafond & lignes lumineuses', text: 'Un plafond en plâtre qui intègre l’éclairage linéaire et cache les réseaux.', x: 72, y: 21, lots: ['06', '01'], service: 'platre-ba13' },
+      { title: 'Sol PVC homogène', text: 'Un sol soudé, continu et facile à entretenir, souligné de bandes de couleur.', x: 33, y: 80, lots: ['07'], service: 'revetement-sol' },
+    ],
+  },
+  {
+    id: 'scanner',
+    tab: 'Salle scanner',
+    project: 'jnan-al-alia',
+    photo: 1,
+    alt: 'Salle scanner livrée au Centre de radiologie Jnan Al Alia, Casablanca, vue depuis la porte et sa signalétique de radioprotection',
+    spots: [
+      { title: 'Porte plombée & signalétique', text: 'La porte de la salle protège comme les parois ; la signalétique rappelle la zone contrôlée et le port du dosimètre.', x: 16, y: 63, lots: ['08'], service: 'menuiserie-bois' },
+      { title: 'Jonctions contrôlées', text: 'Encadrements, seuils et hublots sont les points sensibles : c’est là que porte le contrôle des fuites de rayons X.', x: 33.5, y: 46, lots: ['10'], service: 'controle-fuites-rx' },
+      { title: 'Parois protégées & habillées', text: 'Des panneaux lisses posés sur les parois plombées, faciles à nettoyer.', x: 46, y: 31, lots: ['10'], service: 'plombage-radiologie' },
+      { title: 'Plafond & détection incendie', text: 'Des dalles démontables 60 × 60 pour accéder aux réseaux, et un détecteur relié à la centrale incendie.', x: 54.5, y: 11.5, lots: ['06', '02'], service: 'desenfumage-smsi' },
+      { title: 'Coffret de commande', text: 'Les commandes électriques de la salle, à portée du personnel.', x: 67, y: 40, lots: ['01'], service: 'electricite' },
+      { title: 'Sol PVC soudé', text: 'Un revêtement continu adapté aux salles d’imagerie.', x: 62, y: 90, lots: ['07'], service: 'revetement-sol' },
+    ],
+  },
 ];
-const photos = [
-  { slug: 'les-lumieres', index: 3, caption: 'Parois en cours de plombage — Les Lumières, Casablanca' },
-  { slug: 'al-hadika', index: 4, caption: 'Salle IRM livrée — Al Hadika, Casablanca' },
-  { slug: 'chu-oujda', index: 3, caption: 'Salle de cathétérisme — CHU Oujda' },
-];
+const data = rooms.map((room) => {
+  const project = projects.find((p) => p.slug === room.project)!;
+  return { ...room, image: projectPhoto(room.project, room.photo), name: project.name, location: project.location };
+});
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-<section class="section imaging" id="imagerie" aria-labelledby="imagerie-title">
+<section class="section imaging" id="imagerie" aria-labelledby="imagerie-title" data-real-room>
   <div class="container">
-    <SectionHead index="03" kicker="Spécialité" id="imagerie-title" title="Une salle. Six expertises réunies.">
-      <p slot="aside">Derrière une salle d’imagerie, plusieurs métiers travaillent ensemble. Entrez dans la maquette pour découvrir où et comment nous intervenons.</p>
+    <SectionHead index="02" kicker="Spécialité" id="imagerie-title" title="Une vraie salle. Chaque détail, un métier.">
+      <p slot="aside">Deux salles livrées par Medico Solution Invest. Sélectionnez un repère pour découvrir ce qui se cache derrière chaque finition.</p>
     </SectionHead>
 
-    <div class="imaging-explorer" data-room-explorer data-reveal>
-      <div class="model-panel">
-        <div class="model-toolbar">
-          <p class="label model-kicker"><span aria-hidden="true"></span>La salle en perspective</p>
-          <button class="overview" type="button" data-room-overview aria-pressed="true">Vue d’ensemble <span aria-hidden="true">↗</span></button>
-        </div>
-        <div class="model-stage">
-          <div class="model-aura" aria-hidden="true"></div>
-          <ImagingModel />
-          <div class="hotspots" role="group" aria-label="Explorer les six interventions dans la maquette">
-            {layers.map((layer, i) => (
-              <button type="button" class="hotspot" data-room-target={layer.id} aria-label={`${i + 1}. ${layer.title}`} aria-pressed="false" aria-controls={`room-detail-${layer.id}`} aria-describedby={`room-detail-${layer.id}`} style={`--x:${layer.x}%;--y:${layer.y}%`}>
-                <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+    <div class="room-tabs" role="tablist" aria-label="Choisir une salle">
+      {data.map((room, i) => (
+        <button type="button" role="tab" class="room-tab" id={`room-tab-${room.id}`} aria-selected={i === 0 ? 'true' : 'false'} aria-controls={`room-${room.id}`} tabindex={i === 0 ? 0 : -1} data-room-tab={room.id}>
+          <span class="label">{pad(i + 1)}</span>{room.tab}<small>{room.name.replace('Centre de radiologie ', '')}</small>
+        </button>
+      ))}
+    </div>
+
+    {data.map((room, r) => (
+      <div class:list={['room', { 'is-active': r === 0 }]} id={`room-${room.id}`} role="tabpanel" aria-labelledby={`room-tab-${room.id}`} data-room={room.id} hidden={r !== 0}>
+        <figure class="room-photo" style={`--ratio:${room.image.width} / ${room.image.height}`}>
+          <Image src={room.image} alt={room.alt} widths={[640, 1000, 1400]} sizes="(max-width: 62rem) 100vw, 58vw" loading={r === 0 ? 'eager' : 'lazy'} />
+          <div class="spots" role="group" aria-label={`Repères : ${room.tab}`}>
+            {room.spots.map((spot, i) => (
+              <button type="button" class:list={['spot', { 'is-active': i === 0 }]} style={`--x:${spot.x}%;--y:${spot.y}%`} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={`${i + 1}. ${spot.title}`} data-spot={i}>
+                <span aria-hidden="true">{i + 1}</span>
               </button>
             ))}
           </div>
-        </div>
-        <div class="model-caption">
-          <span class="caption-symbol" aria-hidden="true">↗</span>
-          <div>
-            <p class="caption-title" data-room-caption-title>Les installations prennent leur place.</p>
-            <p class="caption-text" data-room-caption-text>Sélectionnez un numéro pour explorer une intervention.</p>
-          </div>
-        </div>
-        <p class="model-note">Vue illustrative d’une salle de radiologie. Les installations sont adaptées à chaque projet et à chaque équipement.</p>
-      </div>
+          <figcaption><span class="label">Photo du projet</span><a href={`/realisations/${room.project}/`}>{room.name} · {room.location} →</a></figcaption>
+        </figure>
 
-      <div class="explorer-controls">
-        <div class="controls-head">
-          <p class="label">De la structure aux finitions</p>
-          <h3>Chaque métier a sa place.</h3>
-          <p>Choisissez un repère sur la maquette ou une expertise ci-dessous.</p>
+        <div class="room-side">
+          <ol role="list" class="spot-list">
+            {room.spots.map((spot, i) => (
+              <li class:list={['spot-item', { 'is-active': i === 0 }]} data-spot-item={i}>
+                <button type="button" class="spot-choice" aria-pressed={i === 0 ? 'true' : 'false'} data-spot={i}>
+                  <span class="spot-num" aria-hidden="true">{i + 1}</span>
+                  <span class="spot-title">{spot.title}</span>
+                </button>
+                <div class="spot-detail">
+                  <p>{spot.text}</p>
+                  <p class="spot-links">
+                    {spot.lots.map((id) => <a href={`/etablissements/radiologie#lot-${id}`} class="lot-chip">{lotTitle(id)}</a>)}
+                    <a href={`/prestations/${spot.service}/`} class="svc-link">Voir la prestation →</a>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol role="list" class="room-legend">
-          {layers.map((layer, i) => (
-            <li>
-              <button type="button" class="room-choice" data-room-target={layer.id} aria-pressed="false" aria-controls={`room-detail-${layer.id}`}>
-                <span class="choice-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                <span class="choice-body">
-                  <span class="choice-title">{layer.title}</span>
-                  <span class="choice-location">{layer.location}</span>
-                  <span class="choice-detail" id={`room-detail-${layer.id}`}>{layer.text}</span>
-                </span>
-                <span class="choice-arrow" aria-hidden="true">↗</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <p class="explorer-footnote"><span aria-hidden="true">↳</span> Six interventions complémentaires, une vision d’ensemble.</p>
       </div>
-    </div>
-
-    <div class="real-projects-head" data-reveal>
-      <p class="label">De la maquette au chantier</p>
-      <span>Quelques réalisations de notre dossier de références.</span>
-    </div>
-    <ul role="list" class="photo-strip">
-      {photos.map((photo, i) => (
-        <li data-reveal style={`--i:${i}`}>
-          <figure>
-            <div class="ph" data-mask style={`--i:${i}`}>
-              <Image src={projectPhoto(photo.slug, photo.index)} alt={photo.caption} widths={[400, 640, 900]} sizes="(max-width: 44rem) 100vw, 33vw" />
-            </div>
-            <figcaption class="label">{photo.caption}</figcaption>
-          </figure>
-        </li>
-      ))}
-    </ul>
+    ))}
   </div>
 </section>
 
 <style>
-  .imaging { background: var(--white); }
-  .imaging-explorer { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); border: 1px solid var(--line); }
-  .model-panel { min-width: 0; background: #edf2f7; display: flex; flex-direction: column; overflow: clip; }
-  .model-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding: 1.5rem 1.75rem 0; position: relative; z-index: 1; }
-  .model-kicker { font-size: 0.625rem; color: var(--brand); display: flex; align-items: center; gap: 0.5rem; }
-  .model-kicker > span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-  .overview { display: inline-flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.9rem; min-height: 44px; border: 1px solid var(--line); background: transparent; color: var(--brand); font-size: 0.75rem; border-radius: 2px; transition: background-color 0.2s, border-color 0.2s; }
-  .overview:hover, .overview[aria-pressed='true'] { background: var(--white); border-color: #9aafc7; }
-  .model-stage { position: relative; isolation: isolate; margin-block: auto; }
-  .model-stage :global(.room-model) { position: relative; z-index: 1; }
-  .model-aura { position: absolute; inset: 8% 10% 15%; background: radial-gradient(ellipse at center, #ffffff 15%, transparent 70%); z-index: -1; }
-  .hotspots { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-  .hotspot { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 0.8); border-radius: 50%; background: var(--brand); color: var(--white); box-shadow: 0 3px 12px rgb(9 43 91 / 0.2), 0 0 0 5px rgb(255 255 255 / 0.55); pointer-events: auto; font-family: var(--font-mono); font-size: 0.75rem; transition: background-color 0.25s, color 0.25s, box-shadow 0.25s, scale 0.25s; }
-  .hotspot:hover, .hotspot[aria-pressed='true'] { background: var(--white); color: var(--brand); box-shadow: 0 3px 14px rgb(9 43 91 / 0.2), 0 0 0 5px rgb(9 43 91 / 0.14); scale: 1.08; }
-  .hotspot[aria-pressed='true']::after { content: ''; position: absolute; inset: -8px; border: 1px solid #41658a; border-radius: inherit; }
-  .model-caption { display: flex; align-items: flex-start; gap: 1rem; margin: 0 1.75rem; padding: 1.25rem 0; border-top: 1px solid var(--line); min-height: 7.2rem; }
-  .caption-symbol { color: var(--brand); font-size: 1.6rem; line-height: 1; }
-  .caption-title { font-weight: 600; color: var(--brand); font-size: 0.9375rem; }
-  .caption-text { margin-top: 0.25rem; max-width: 42rem; color: var(--muted); font-size: 0.8125rem; line-height: 1.5; }
-  .model-note { padding: 0 1.75rem 1.25rem; color: var(--muted); font-size: 0.6875rem; line-height: 1.5; }
-  .explorer-controls { min-width: 0; padding: clamp(1.25rem, 2.5vw, 2.5rem); background: var(--white); border-left: 1px solid var(--line); }
-  .controls-head > .label { font-size: 0.625rem; color: var(--brand); }
-  .controls-head h3 { margin-top: 0.75rem; font-family: var(--font-display); font-size: clamp(1.3rem, 1.6vw, 1.75rem); line-height: 1.2; letter-spacing: -0.025em; color: var(--brand); }
-  .controls-head > p:last-child { color: var(--muted); font-size: 0.8125rem; margin-top: 0.65rem; }
-  .room-legend { display: grid; margin-top: 1.5rem; border-top: 1px solid var(--line); }
-  .room-choice { width: 100%; display: grid; grid-template-columns: 1.75rem 1fr 0.75rem; gap: 0.7rem; align-items: start; min-height: 76px; padding: 1rem 0; text-align: left; color: var(--text); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; transition: background-color 0.2s; }
-  .choice-number { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--line); color: var(--muted); font-family: var(--font-mono); font-size: 0.6875rem; border-radius: 50%; transition: color 0.2s, background-color 0.2s; }
-  .choice-body { display: grid; gap: 0.25rem; }
-  .choice-title { display: block; font-weight: 600; font-size: 0.875rem; line-height: 1.4; }
-  .choice-location { display: block; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
-  .choice-detail { display: block; color: var(--muted); font-size: 0.8125rem; line-height: 1.55; padding-top: 0.5rem; }
-  .choice-arrow { color: var(--muted); font-size: 1rem; line-height: 1.7; }
-  .room-choice:hover .choice-title, .room-choice[aria-pressed='true'] .choice-title { color: var(--brand); }
-  .room-choice:hover .choice-number, .room-choice[aria-pressed='true'] .choice-number { color: var(--white); background: var(--brand); border-color: var(--brand); }
-  .room-choice[aria-pressed='true'] .choice-arrow { color: var(--brand); }
-  .model-ready .choice-detail { display: none; }
-  .model-ready .room-choice[aria-pressed='true'] .choice-detail { display: block; }
-  .explorer-footnote { display: flex; gap: 0.6rem; margin-top: 1.5rem; font-size: 0.6875rem; line-height: 1.5; color: var(--muted); }
-  .explorer-footnote > span { color: var(--brand); }
-  .real-projects-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); }
-  .real-projects-head .label { color: var(--brand); font-size: 0.6875rem; }
-  .real-projects-head > span { font-size: 0.8125rem; }
-  .photo-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-m); margin-top: var(--space-m); }
-  .photo-strip figure { display: grid; gap: 0.6rem; }
-  .ph { overflow: hidden; aspect-ratio: 4 / 3; background: var(--paper-2); }
-  .ph img { width: 100%; height: 100%; object-fit: cover; }
-  .photo-strip figcaption { color: var(--muted); font-size: 0.6875rem; line-height: 1.5; }
-  @media (max-width: 62rem) {
-    .imaging-explorer { grid-template-columns: 1fr; }
-    .explorer-controls { border-left: 0; border-top: 1px solid var(--line); }
-    .room-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
-    .model-stage { width: 100%; max-width: 850px; align-self: center; }
-    .model-caption { min-height: 6rem; }
+  .room-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: var(--space-m); }
+  .room-tab { display: inline-flex; align-items: baseline; gap: .6rem; padding: .7rem 1.1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--white); font-weight: 600; transition: background-color .25s, color .25s, border-color .25s; }
+  .room-tab .label { color: var(--brand); font-size: .625rem; }
+  .room-tab small { color: var(--muted); font-weight: 400; font-size: .8125rem; }
+  .room-tab[aria-selected='true'] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+  .room-tab[aria-selected='true'] .label { color: var(--highlight); }
+  .room-tab[aria-selected='true'] small { color: var(--muted-on-ink); }
+
+  .room { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--space-l); align-items: start; }
+  .room[hidden] { display: none; }
+
+  .room-photo { position: relative; margin: 0; }
+  .room-photo :global(img) { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; background: var(--ink); }
+  .spots { position: absolute; inset: 0 0 auto 0; aspect-ratio: var(--ratio); pointer-events: none; }
+  .spot { position: absolute; left: var(--x); top: var(--y); width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: rgb(var(--ink-rgb) / .78); color: #fff; font-family: var(--font-mono); font-weight: 600; font-size: .8125rem; pointer-events: auto; box-shadow: 0 6px 20px rgb(0 0 0 / .35); transition: background-color .25s, transform .35s var(--ease-out), color .25s; }
+  .spot::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--highlight); opacity: 0; }
+  .spot:hover { transform: scale(1.1); }
+  .spot.is-active { background: var(--highlight); color: var(--ink-deep); transform: scale(1.12); }
+  @media (prefers-reduced-motion: no-preference) {
+    .spot.is-active::before { animation: ping 1.8s var(--ease-out) infinite; }
   }
-  @media (max-width: 44rem) {
-    .model-toolbar { padding: 1rem 1rem 0; gap: 0.5rem; }
-    .model-kicker { font-size: 0.5625rem; }
-    .overview { font-size: 0.6875rem; padding-inline: 0.65rem; gap: 0.5rem; }
-    .model-caption { margin-inline: 1rem; gap: 0.6rem; min-height: 8rem; }
-    .model-note { padding-inline: 1rem; }
-    .hotspot { font-size: 0.6875rem; box-shadow: 0 2px 8px rgb(9 43 91 / 0.15), 0 0 0 3px rgb(255 255 255 / 0.6); }
-    .room-legend { grid-template-columns: 1fr; }
-    .photo-strip { grid-template-columns: 1fr; }
+  @keyframes ping { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+  .spot:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .room-photo figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-top: .75rem; font-size: .875rem; }
+  .room-photo figcaption .label { color: var(--muted); font-size: .625rem; }
+  .room-photo figcaption a { color: var(--brand); text-decoration: none; font-weight: 600; }
+  .room-photo figcaption a:hover { text-decoration: underline; }
+
+  .spot-list { border-top: 1px solid var(--ink); }
+  .spot-item { border-bottom: 1px solid var(--line); }
+  .spot-choice { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: center; gap: .9rem; width: 100%; padding: .95rem 0; border: 0; background: none; text-align: left; color: var(--muted); transition: color .25s; }
+  .spot-num { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 1px solid var(--line); font-family: var(--font-mono); font-size: .8125rem; color: var(--brand); transition: background-color .25s, color .25s, border-color .25s; }
+  .spot-title { font-family: var(--font-display); font-weight: 600; font-stretch: 106%; font-size: var(--step-1); line-height: 1.25; }
+  .spot-choice:hover, .spot-item.is-active .spot-choice { color: var(--ink); }
+  .spot-item.is-active .spot-num { background: var(--ink); border-color: var(--ink); color: var(--highlight); }
+  .spot-detail { display: grid; gap: .75rem; padding: 0 0 1.1rem 3.15rem; color: var(--text); }
+  :global(.js) .spot-item:not(.is-active) .spot-detail { display: none; }
+  .spot-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .lot-chip { padding: .3rem .6rem; background: var(--accent-soft); color: var(--ink); font-family: var(--font-mono); font-size: .75rem; text-decoration: none; transition: background-color .25s; }
+  .lot-chip:hover { background: var(--highlight); }
+  .svc-link { margin-left: auto; color: var(--brand); font-weight: 600; text-decoration: none; font-size: .9375rem; }
+  .svc-link:hover { text-decoration: underline; }
+
+  @media (max-width: 62rem) { .room { grid-template-columns: 1fr; } }
+  @media (max-width: 40rem) {
+    .spot { width: 1.9rem; height: 1.9rem; margin: -.95rem 0 0 -.95rem; font-size: .6875rem; }
+    .room-tab { flex: 1 1 100%; justify-content: flex-start; }
+    .svc-link { margin-left: 0; }
   }
 </style>
 
 <script>
-  const explorer = document.querySelector<HTMLElement>('[data-room-explorer]');
-  if (explorer) {
-    const controls = [...explorer.querySelectorAll<HTMLButtonElement>('[data-room-target]')];
-    const features = [...explorer.querySelectorAll<SVGGElement>('[data-layer]')];
-    const overview = explorer.querySelector<HTMLButtonElement>('[data-room-overview]')!;
-    const captionTitle = explorer.querySelector<HTMLElement>('[data-room-caption-title]')!;
-    const captionText = explorer.querySelector<HTMLElement>('[data-room-caption-text]')!;
-    const defaultTitle = captionTitle.textContent;
-    const defaultText = captionText.textContent;
-    let selected: string | null = null;
-
-    const show = (id: string | null) => {
-      explorer.classList.toggle('has-active', id !== null);
-      features.forEach(feature => feature.classList.toggle('is-active', feature.dataset.layer === id));
-      controls.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.roomTarget === id)));
-      overview.setAttribute('aria-pressed', String(id === null));
-      const choice = controls.find(button => button.classList.contains('room-choice') && button.dataset.roomTarget === id);
-      captionTitle.textContent = choice?.querySelector('.choice-title')?.textContent ?? defaultTitle;
-      captionText.textContent = choice?.querySelector('.choice-detail')?.textContent ?? defaultText;
+  document.querySelectorAll<HTMLElement>('[data-real-room]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-room-tab]')];
+    const rooms = [...root.querySelectorAll<HTMLElement>('[data-room]')];
+    const showRoom = (id: string, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.roomTab === id;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      rooms.forEach((r) => (r.hidden = r.dataset.room !== id));
     };
-
-    controls.forEach(button => {
-      button.addEventListener('click', () => {
-        const id = button.dataset.roomTarget ?? null;
-        selected = selected === id ? null : id;
-        show(selected);
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => showRoom(t.dataset.roomTab!));
+      t.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        showRoom(tabs[(i + step + tabs.length) % tabs.length].dataset.roomTab!, true);
       });
     });
-    overview.addEventListener('click', () => { selected = null; show(null); });
-    explorer.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { selected = null; show(null); }
+    rooms.forEach((room) => {
+      const select = (n: string) => {
+        room.querySelectorAll<HTMLElement>('[data-spot]').forEach((b) => {
+          const on = b.dataset.spot === n;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        room.querySelectorAll<HTMLElement>('[data-spot-item]').forEach((li) => li.classList.toggle('is-active', li.dataset.spotItem === n));
+      };
+      room.querySelectorAll<HTMLButtonElement>('[data-spot]').forEach((b) => b.addEventListener('click', () => select(b.dataset.spot!)));
     });
-    // Essential descriptions remain visible when JavaScript is unavailable.
-    explorer.classList.add('model-ready');
-  }
+  });
 </script>

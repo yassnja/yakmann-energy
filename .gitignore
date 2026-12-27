@@ -24,3 +24,9 @@ __MACOSX/
 
 # Netlify local project state
 .netlify/
+
+# Replaced photos and videos, kept locally
+/archive/
+
+# Personal Claude Code settings
+.claude/settings.local.json

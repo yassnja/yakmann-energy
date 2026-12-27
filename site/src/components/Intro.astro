@@ -1,4 +1,5 @@
 ---
+import { company } from '../data/company';
 import SectionHead from './SectionHead.astro';
 
 const audiences = [
@@ -23,7 +24,7 @@ const audiences = [
       <div class="intro-text" data-reveal>
         <p class="lead">
           Une salle IRM n’est prête que lorsque son alimentation électrique, sa climatisation, ses parois, son sol et ses
-          finitions le sont aussi. Yakmann Energy, entreprise de travaux basée à Casablanca, réunit ces métiers — du courant
+          finitions le sont aussi. {company.name}, entreprise de travaux basée à Casablanca, réunit ces métiers — du courant
           fort au revêtement de bloc opératoire — pour livrer des espaces de santé opérationnels.
         </p>
         <p>

@@ -1,0 +1,319 @@
+---
+// Accueil : entrée dédiée aux radiologues. Une « visite guidée » du centre, de la
+// façade au bureau médecin : chaque arrêt apparaît d'abord en négatif, comme un
+// cliché, puis une barre de balayage révèle l'espace réel. Quand un extrait vidéo
+// existe pour l'espace (visite filmée de Castilla), il remplace la photo.
+import Image from './SiteImage.astro';
+import { projects, projectPhoto } from '../data/projects';
+import { radiologyGuide } from '../data/establishments/radiology';
+import { tourClips } from '../data/project-videos';
+
+const offer = radiologyGuide.serviceOffer!;
+const centres = projects.filter((p) => p.category === 'imagerie');
+const zones = offer.plan?.zones ?? [];
+const route = ['facade', 'accueil', 'radio', 'scanner', 'irm', 'bureau'];
+const stops = route
+  .map((id) => zones.find((z) => z.id === id))
+  .filter((z): z is NonNullable<typeof z> => Boolean(z?.photo))
+  .map((z) => {
+    const clip = tourClips[z.id];
+    const project = projects.find((p) => p.slug === (clip?.project ?? z.photo!.project))!;
+    return {
+      ...z,
+      clip,
+      caption: clip?.caption ?? z.photo!.caption,
+      image: projectPhoto(z.photo!.project, z.photo!.index),
+      project,
+      lotTitles: z.lots.map((id) => offer.lots.find((l) => l.id === id)?.title).filter(Boolean) as string[],
+    };
+  });
+const facts = [
+  { value: offer.lots.length, label: 'prestations dans un seul lot, des études à la façade' },
+  { value: centres.length, label: 'centres d’imagerie dans nos références' },
+  { value: zones.length, label: 'espaces détaillés sur le plan type' },
+];
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section class="rad on-ink" id="radiologues" aria-labelledby="rad-title" data-tour>
+  <div class="container rad-grid">
+    <div class="rad-copy">
+      <p class="label trace">Radiologues</p>
+      <h2 class="display" id="rad-title">Vous préparez votre centre d’imagerie&nbsp;? Visitez-le avant de le construire.</h2>
+      <p class="rad-lead">
+        De la façade au bureau d’interprétation, suivez le parcours d’un patient&nbsp;: à chaque espace, les travaux que nous
+        réalisons, filmés dans un centre que nous avons livré.
+      </p>
+      <dl class="rad-facts">
+        {facts.map((f) => (
+          <div><dt class="display" data-count={f.value}>{f.value}</dt><dd>{f.label}</dd></div>
+        ))}
+      </dl>
+      <div class="rad-actions">
+        <a class="btn btn--light" href="/etablissements/radiologie#plan-du-centre" data-magnetic="0.25">Voir les prestations salle par salle<span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn--ghost-light" href="/etablissements/radiologie#contact">Décrire mon projet</a>
+      </div>
+    </div>
+
+    <div class="tour">
+      <div class="viewer">
+        {stops.map((s, i) => (
+          <figure class:list={['shot', { 'is-active': i === 0, 'is-video': s.clip }]} data-stop={i} aria-hidden={i === 0 ? undefined : 'true'}>
+            {s.clip ? (
+              <>
+                <div class="shot-real">
+                  <video class="shot-video" muted loop playsinline preload="none" poster={s.clip.poster} data-src={s.clip.src} aria-label={`${s.caption} — ${s.project.name}, ${s.project.location}`}></video>
+                </div>
+                <div class="shot-neg is-overlay" aria-hidden="true"></div>
+              </>
+            ) : (
+              <>
+                <div class="shot-neg" aria-hidden="true">
+                  <Image src={s.image} alt="" widths={[640, 960, 1280]} sizes="(max-width: 62rem) 100vw, 50vw" loading="lazy" />
+                </div>
+                <div class="shot-real">
+                  <Image src={s.image} alt={`${s.caption} — ${s.project.name}, ${s.project.location}`} widths={[640, 960, 1280]} sizes="(max-width: 62rem) 100vw, 50vw" loading="lazy" />
+                </div>
+              </>
+            )}
+            <span class="scanline" aria-hidden="true"></span>
+            <figcaption class="hud">
+              <span class="hud-tl label">MSI · Parcours patient</span>
+              <span class="hud-tr label">Arrêt {pad(i + 1)} / {pad(stops.length)}</span>
+              <a class="hud-bl label" href={`/realisations/${s.project.slug}/`}>{s.clip && <span class="rec" aria-hidden="true"></span>}{s.caption} · {s.project.name.replace('Centre de radiologie ', '').replace(' de radiologie', '')}, {s.project.location} →</a>
+            </figcaption>
+          </figure>
+        ))}
+        <span class="reticle" aria-hidden="true"></span>
+      </div>
+
+      <div class="stop-info" aria-live="polite">
+        {stops.map((s, i) => (
+          <div class:list={['info', { 'is-active': i === 0 }]} data-info={i} hidden={i !== 0}>
+            <h3 class="display"><span class="info-n">{pad(i + 1)}</span>{s.label}</h3>
+            <p>{s.text}</p>
+            <ul role="list" class="info-lots" aria-label={`${s.lots.length} prestations mobilisées`}>
+              {s.lots.map((_id, k) => (
+                <li>{s.lotTitles[k]}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <ol class="route" role="list" aria-label="Étapes de la visite">
+        {stops.map((s, i) => (
+          <li>
+            <button type="button" class:list={['step', { 'is-active': i === 0 }]} data-step={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="step-dot" aria-hidden="true"></span>
+              <span class="step-n label">{pad(i + 1)}</span>
+              <span class="step-name">{s.label}</span>
+              <span class="step-bar" aria-hidden="true"></span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rad { background: var(--ink-deep); color: var(--white); padding-block: var(--space-2xl); overflow: hidden; }
+  .rad-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--space-xl); align-items: center; }
+  .rad-copy { display: grid; gap: var(--space-m); }
+  .rad h2 { font-size: var(--step-4); max-width: 16ch; }
+  .rad-lead { color: var(--muted-on-ink); font-size: var(--step-1); line-height: 1.5; max-width: 44ch; }
+  .rad-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-s); border-top: 1px solid var(--line-on-ink); padding-top: var(--space-m); }
+  .rad-facts dt { font-size: var(--step-4); color: var(--highlight); line-height: 1; }
+  .rad-facts dd { margin: .5rem 0 0; color: var(--muted-on-ink); font-size: .875rem; line-height: 1.4; }
+  .rad-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+  /* ------------------------------------------------ Visionneuse façon console d'imagerie */
+  .tour { display: grid; gap: var(--space-s); min-width: 0; }
+  .viewer { position: relative; aspect-ratio: 16 / 11; overflow: hidden; background: #000; border: 1px solid var(--line-on-ink); }
+  .shot { position: absolute; inset: 0; margin: 0; opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
+  .shot.is-active { opacity: 1; visibility: visible; transition: opacity .5s ease; z-index: 1; }
+  .shot-neg, .shot-real { position: absolute; inset: 0; }
+  .shot :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  /* Le négatif : niveaux de gris inversés et teinte cyan, comme un cliché sur négatoscope. */
+  .shot-neg :global(img) { filter: grayscale(1) invert(1) contrast(1.25) brightness(.9); }
+  .shot-neg::after { content: ''; position: absolute; inset: 0; background: rgb(18 164 173 / .35); mix-blend-mode: color; }
+  .shot-real { clip-path: inset(0 0 0 0); }
+  /* Extrait vidéo : le négatif devient un calque (filtre sur ce qu'il recouvre) qui
+     se retire derrière la barre de balayage ; une seule vidéo est décodée. */
+  .shot-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shot-neg.is-overlay { -webkit-backdrop-filter: grayscale(1) invert(1) contrast(1.25) brightness(.9); backdrop-filter: grayscale(1) invert(1) contrast(1.25) brightness(.9); clip-path: inset(0 0 0 100%); }
+  .rec { display: inline-block; width: .45rem; height: .45rem; margin-right: .5rem; border-radius: 50%; background: #ff4d4d; vertical-align: .05em; box-shadow: 0 0 0 3px rgb(255 77 77 / .25); }
+  .scanline { position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; background: var(--highlight); box-shadow: 0 0 18px 4px rgb(100 212 209 / .55); opacity: 0; pointer-events: none; }
+
+  .hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .hud::before { content: ''; position: absolute; inset: 0 0 auto; height: 4.5rem; background: linear-gradient(to bottom, rgb(3 44 50 / .8), transparent); }
+  .hud .label { position: absolute; font-size: .625rem; color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / .7); }
+  .hud-tl { top: .9rem; left: 1rem; color: var(--highlight) !important; }
+  .hud-tr { top: .9rem; right: 1rem; font-variant-numeric: tabular-nums; }
+  .hud-bl { left: 0; right: 0; bottom: 0; padding: 2.5rem 1rem .9rem; background: linear-gradient(to top, rgb(3 44 50 / .85), transparent); text-decoration: none; pointer-events: auto; }
+  .hud-bl:hover { color: var(--highlight); }
+  .reticle { position: absolute; inset: 1.75rem; z-index: 2; pointer-events: none;
+    background:
+      linear-gradient(var(--highlight), var(--highlight)) 0 0 / 1rem 1px no-repeat,
+      linear-gradient(var(--highlight), var(--highlight)) 0 0 / 1px 1rem no-repeat,
+      linear-gradient(var(--highlight), var(--highlight)) 100% 0 / 1rem 1px no-repeat,
+      linear-gradient(var(--highlight), var(--highlight)) 100% 0 / 1px 1rem no-repeat,
+      linear-gradient(var(--highlight), var(--highlight)) 0 100% / 1rem 1px no-repeat,
+      linear-gradient(var(--highlight), var(--highlight)) 0 100% / 1px 1rem no-repeat,
+      linear-gradient(var(--highlight), var(--highlight)) 100% 100% / 1rem 1px no-repeat,
+      linear-gradient(var(--highlight), var(--highlight)) 100% 100% / 1px 1rem no-repeat;
+    opacity: .7; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .shot.is-scanning .shot-real { animation: reveal 1.6s cubic-bezier(.65, 0, .35, 1) .25s both; }
+    :global(.js) .shot.is-scanning .scanline { animation: sweep 1.6s cubic-bezier(.65, 0, .35, 1) .25s both; }
+    :global(.js) .shot.is-video.is-scanning .shot-real { animation: none; }
+    :global(.js) .shot.is-scanning .shot-neg.is-overlay { animation: unveil 1.6s cubic-bezier(.65, 0, .35, 1) .25s both; }
+    .rec { animation: rec 1.4s steps(2, jump-none) infinite; }
+  }
+  @keyframes unveil { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+  @keyframes rec { 50% { opacity: .25; } }
+  @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes sweep { 0% { left: 0; opacity: 1; } 92% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+
+  /* Texte de l'arrêt */
+  .stop-info { min-height: 11.5rem; }
+  .info h3 { display: flex; align-items: baseline; gap: .75rem; font-size: var(--step-2); }
+  .info-n { font-family: var(--font-mono); font-size: .75rem; color: var(--highlight); font-weight: 400; }
+  .info p { margin-top: .5rem; color: var(--muted-on-ink); max-width: 56ch; }
+  .info-lots { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+  .info-lots li { display: inline-flex; align-items: baseline; gap: .45rem; padding: .35rem .6rem; border: 1px solid var(--line-on-ink); font-size: .8125rem; color: #fff; }
+  .info-lots .label { color: var(--highlight); font-size: .5625rem; }
+  :global(.js) .info.is-active { animation: info-in .6s var(--ease-out) both; }
+  @keyframes info-in { from { opacity: 0; transform: translateY(.5rem); } }
+
+  /* Parcours : une ligne pointillée relie les arrêts */
+  .route { position: relative; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: .25rem; border-top: 1px dashed var(--line-on-ink); }
+  .step { position: relative; display: grid; gap: .3rem; width: 100%; padding: 1rem .25rem .4rem 0; background: none; border: 0; color: var(--muted-on-ink); text-align: left; cursor: pointer; font: inherit; }
+  .step-dot { position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-deep); border: 1px solid var(--muted-on-ink); transition: background .3s, border-color .3s, transform .3s; }
+  .step-n { font-size: .5625rem; }
+  .step-name { font-size: .8125rem; line-height: 1.25; }
+  .step-bar { height: 2px; margin-top: .3rem; background: var(--line-on-ink); overflow: hidden; }
+  .step-bar::after { content: ''; display: block; height: 100%; width: 0; background: var(--highlight); }
+  .step:hover, .step.is-active { color: #fff; }
+  .step.is-active .step-dot { background: var(--highlight); border-color: var(--highlight); transform: scale(1.3); box-shadow: 0 0 0 5px rgb(100 212 209 / .18); }
+  .step.is-active .step-n { color: var(--highlight); }
+  .step.is-active .step-bar::after { width: 100%; }
+  .tour.is-playing .step.is-active .step-bar::after { width: 0; animation: progress var(--dwell, 7s) linear forwards; }
+  .tour.is-paused .step.is-active .step-bar::after { animation-play-state: paused; }
+  @keyframes progress { to { width: 100%; } }
+  .step:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+
+  @media (max-width: 62rem) {
+    .rad-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 40rem) {
+    .rad-facts { grid-template-columns: 1fr; }
+    .rad-facts > div { display: flex; align-items: baseline; gap: 1rem; }
+    .rad-facts dd { margin: 0; }
+    .viewer { aspect-ratio: 4 / 3.6; }
+    .route { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: .75rem; }
+    .stop-info { min-height: 14rem; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tour]').forEach((section) => {
+    const tour = section.querySelector<HTMLElement>('.tour')!;
+    const shots = [...tour.querySelectorAll<HTMLElement>('[data-stop]')];
+    const infos = [...tour.querySelectorAll<HTMLElement>('[data-info]')];
+    const steps = [...tour.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dwell = 7000;
+    tour.style.setProperty('--dwell', `${dwell}ms`);
+    tour.querySelector<HTMLElement>('.route')?.style.setProperty('--n', String(steps.length));
+
+    let current = 0;
+    let timer = 0;
+    let remaining = dwell;
+    let startedAt = 0;
+    let auto = !reduced;
+    let visible = false;
+    let paused = false;
+
+    // Extraits vidéo : chargés au moment de leur arrêt (et l'arrêt suivant en avance).
+    const load = (v: HTMLVideoElement, preload: 'metadata' | 'auto' = 'auto') => {
+      if (!v.getAttribute('src') && v.dataset.src) { v.preload = preload; v.src = v.dataset.src; }
+    };
+    const playClip = (v: HTMLVideoElement) => { load(v); v.currentTime = 0; v.play().catch(() => {}); };
+    const activeVideo = () => shots[current]?.querySelector<HTMLVideoElement>('video');
+
+    const show = (i: number) => {
+      current = (i + steps.length) % steps.length;
+      shots.forEach((s, k) => {
+        const on = k === current;
+        s.classList.toggle('is-active', on);
+        s.toggleAttribute('aria-hidden', !on);
+        s.classList.remove('is-scanning');
+        if (on) { void s.offsetWidth; s.classList.add('is-scanning'); }
+        if (on) s.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; });
+        const vid = s.querySelector<HTMLVideoElement>('video');
+        if (vid) {
+          if (on && !reduced && visible) playClip(vid);
+          else vid.pause();
+        }
+      });
+      // Précharge l'arrêt suivant pour que le balayage ne révèle jamais une image vide.
+      shots[(current + 1) % shots.length]?.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; });
+      const nextVid = shots[(current + 1) % shots.length]?.querySelector<HTMLVideoElement>('video');
+      if (nextVid && !reduced) load(nextVid, 'metadata');
+      infos.forEach((el, k) => { el.hidden = k !== current; el.classList.toggle('is-active', k === current); });
+      steps.forEach((b, k) => { b.classList.toggle('is-active', k === current); b.setAttribute('aria-pressed', String(k === current)); });
+    };
+
+    const schedule = (ms = dwell) => {
+      clearTimeout(timer);
+      if (!auto || !visible || paused) return;
+      remaining = ms;
+      startedAt = performance.now();
+      timer = window.setTimeout(() => { show(current + 1); restartBar(); schedule(); }, ms);
+    };
+    const restartBar = () => {
+      tour.classList.remove('is-playing');
+      void tour.offsetWidth;
+      if (auto) tour.classList.add('is-playing');
+    };
+
+    steps.forEach((b, k) => b.addEventListener('click', () => {
+      auto = false; // l'utilisateur prend la main : on arrête la lecture automatique
+      clearTimeout(timer);
+      tour.classList.remove('is-playing');
+      show(k);
+    }));
+
+    const pause = () => {
+      if (!auto || paused) return;
+      paused = true;
+      tour.classList.add('is-paused');
+      clearTimeout(timer);
+      remaining -= performance.now() - startedAt;
+    };
+    const resume = () => {
+      if (!auto || !paused) return;
+      paused = false;
+      tour.classList.remove('is-paused');
+      schedule(Math.max(remaining, 400));
+    };
+    tour.addEventListener('pointerenter', pause);
+    tour.addEventListener('pointerleave', resume);
+    tour.addEventListener('focusin', pause);
+    tour.addEventListener('focusout', resume);
+
+    if (!('IntersectionObserver' in window)) return;
+    let first = true;
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) {
+        if (first) { first = false; show(0); }
+        else { const v = activeVideo(); if (v && !reduced) { load(v); v.play().catch(() => {}); } }
+        restartBar();
+        schedule();
+      } else { clearTimeout(timer); activeVideo()?.pause(); }
+    }, { threshold: 0.35 }).observe(tour);
+  });
+</script>

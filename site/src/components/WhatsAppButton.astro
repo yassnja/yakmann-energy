@@ -1,0 +1,80 @@
+---
+import { company } from '../data/company';
+
+// Bouton flottant WhatsApp : ouvre une conversation avec le support,
+// message pré-rempli. Le numéro vient de company.phone (chiffres seulement).
+const number = company.phone.replace(/\D/g, '');
+const message = `Bonjour ${company.name}, je souhaite des informations sur vos prestations.`;
+const href = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+---
+
+<a class="wa-float" href={href} target="_blank" rel="noopener noreferrer" aria-label="Contacter le support sur WhatsApp (nouvel onglet)" data-wa-float>
+  <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M16.004 3C8.832 3 3 8.83 3 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16 29c7.17 0 13-5.83 13-13S23.17 3 16.004 3Zm0 23.62c-1.98 0-3.92-.53-5.62-1.54l-.4-.24-3.97 1.04 1.06-3.87-.26-.4A10.57 10.57 0 0 1 5.38 16c0-5.86 4.77-10.62 10.63-10.62 5.85 0 10.61 4.76 10.61 10.62 0 5.86-4.76 10.62-10.62 10.62Zm5.83-7.95c-.32-.16-1.89-.93-2.18-1.04-.29-.1-.5-.16-.72.16-.21.32-.82 1.04-1.01 1.25-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.84.76.33 1.36.53 1.83.68.77.24 1.47.21 2.02.13.62-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37Z"/>
+  </svg>
+  <span class="wa-tip" aria-hidden="true">Besoin d’aide ? Écrivez-nous</span>
+</a>
+
+<style>
+  .wa-float {
+    position: fixed;
+    right: max(1.25rem, env(safe-area-inset-right));
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    z-index: 45;
+    display: grid;
+    place-items: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 50%;
+    background: #25d366;
+    color: #fff;
+    box-shadow: 0 10px 28px -8px rgba(3, 44, 50, .45), 0 2px 6px rgba(3, 44, 50, .18);
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, background-color .25s;
+  }
+  .wa-float svg { width: 2rem; height: 2rem; }
+  .wa-float::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #25d366;
+    z-index: -1;
+    animation: wa-pulse 2.8s ease-out infinite;
+  }
+  .wa-float:hover { transform: translateY(-3px) scale(1.04); background: #1ebe5b; box-shadow: 0 16px 34px -10px rgba(3, 44, 50, .5), 0 3px 8px rgba(3, 44, 50, .2); }
+  .wa-float:focus-visible { outline: 3px solid var(--ink, #032c32); outline-offset: 4px; }
+
+  .wa-tip {
+    position: absolute;
+    right: calc(100% + .75rem);
+    top: 50%;
+    white-space: nowrap;
+    padding: .55rem .85rem;
+    border-radius: .5rem;
+    background: var(--ink, #032c32);
+    color: #fff;
+    font-size: .8125rem;
+    font-weight: 500;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(.5rem, -50%);
+    transition: opacity .2s, transform .2s;
+  }
+  .wa-float:hover .wa-tip,
+  .wa-float:focus-visible .wa-tip { opacity: 1; transform: translate(0, -50%); }
+
+  @keyframes wa-pulse {
+    0% { transform: scale(1); opacity: .55; }
+    70%, 100% { transform: scale(1.6); opacity: 0; }
+  }
+  @media (max-width: 40rem) {
+    .wa-float { width: 3.25rem; height: 3.25rem; right: 1rem; bottom: 1rem; }
+    .wa-float svg { width: 1.75rem; height: 1.75rem; }
+    .wa-tip { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wa-float::before { animation: none; display: none; }
+    .wa-float, .wa-tip { transition: none; }
+  }
+  @media print { .wa-float { display: none; } }
+</style>

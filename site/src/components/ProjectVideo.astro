@@ -1,0 +1,293 @@
+---
+// « Visite filmée » : on entre dans le centre par une porte. Sur grand écran, elle
+// laisse voir la vidéo et s'ouvre au défilement jusqu'au plein écran ; changer de
+// salle referme puis rouvre deux portes coulissantes. Sur mobile, ou si l'animation
+// est réduite, la vidéo est affichée directement.
+import type { Project } from '../data/projects';
+import { projectVideos } from '../data/project-videos';
+import { serviceBySlug } from '../data/services';
+
+interface Props { project: Project; }
+const { project } = Astro.props;
+const video = projectVideos[project.slug];
+const rooms = (video?.chapters ?? []).map((c, i, all) => ({
+  ...c,
+  end: all[i + 1]?.t ?? video!.duration,
+  services: c.services.map((s) => serviceBySlug(s)),
+}));
+const place = project.name.replace('Centre de radiologie ', '').replace('Centre ', '').replace(' de radiologie', '');
+---
+{video && (
+  <section class="film on-ink" aria-labelledby="film-title" data-film>
+    <div class="film-scroll" data-film-scroll>
+      <div class="film-stage">
+        <header class="film-head">
+          <h2 class="display" id="film-title"><span class="t-left">Entrez dans</span> <span class="t-right">le centre.</span></h2>
+          <p>Une minute pour traverser {place}, de la façade à l’IRM. À chaque espace, les travaux que nous y avons réalisés.</p>
+        </header>
+
+        <div class="film-door">
+          <video
+            class="film-video"
+            poster={video.poster}
+            muted
+            loop
+            playsinline
+            controls
+            preload="none"
+            aria-label={`Visite filmée du ${project.name}, ${project.location}`}
+            data-film-video
+          >
+            <source src={video.srcHd} type="video/mp4" media="(min-width: 62rem)" />
+            <source src={video.src} type="video/mp4" />
+          </video>
+          <span class="leaf leaf-l" aria-hidden="true"></span>
+          <span class="leaf leaf-r" aria-hidden="true"></span>
+        </div>
+
+        <div class="film-ui" data-film-ui>
+          <div class="rooms">
+            {rooms.map((r, i) => (
+              <div class:list={['room', { 'is-active': i === 0 }]} data-film-room>
+                <div class="room-main">
+                  <h3 class="room-name display"><span>{r.label}</span></h3>
+                  <p class="room-text">{r.text}</p>
+                </div>
+                <ul class="room-works" role="list" aria-label={`Travaux réalisés : ${r.label}`}>
+                  {r.services.map((s) => <li><a href={`/prestations/${s.slug}/`}>{s.title}</a></li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div class="film-bar">
+            <button type="button" class="ctl" data-film-toggle aria-label="Lire la vidéo">
+              <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" /></svg>
+            </button>
+            <button type="button" class="ctl" data-film-sound aria-label="Activer le son">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path class="i-off" d="m16 9.5 5 5m0-5-5 5" /><path class="i-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /></svg>
+            </button>
+            <div class="path" role="group" aria-label="Choisir une salle" data-film-path>
+              {rooms.map((r, i) => (
+                <button type="button" class="stop" data-film-jump data-t={r.t} data-end={r.end} aria-current={i === 0 ? 'true' : undefined}>
+                  <img class="stop-view" src={r.thumb} alt="" width="400" height="225" loading="lazy" decoding="async" />
+                  <span class="stop-line" aria-hidden="true"></span>
+                  <span class="stop-name">{r.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="film-credit container">{video.credit}</p>
+  </section>
+)}
+
+<style>
+  .film { background: var(--ink-deep); color: var(--white); }
+
+  /* ------------------------------------------------ Base : mobile, tout s'empile */
+  .film-stage { padding-top: var(--space-xl); }
+  .film-head { padding-inline: var(--gutter); margin-bottom: var(--space-l); }
+  .film-head h2 { font-size: var(--step-4); }
+  .film-head p { max-width: 46ch; margin-top: var(--space-s); color: var(--muted-on-ink); }
+  .film-door { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #000; }
+  .film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  .leaf { position: absolute; inset-block: 0; width: 50.1%; background: var(--ink-deep); pointer-events: none; transition: transform .7s var(--ease-in-out); }
+  .leaf-l { left: 0; transform: translateX(-102%); border-right: 1px solid var(--highlight); }
+  .leaf-r { right: 0; transform: translateX(102%); border-left: 1px solid var(--highlight); }
+  .film.is-crossing .leaf { transform: none; transition-duration: .45s; }
+
+  .film-ui { display: flex; flex-direction: column; padding: var(--space-s) var(--gutter) 0; }
+  .rooms { display: grid; order: 1; margin-top: var(--space-s); transition: opacity .3s; }
+  .room { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+  .room.is-active { visibility: visible; opacity: 1; }
+  .room-name { overflow: clip; overflow-clip-margin: .1em; font-size: var(--step-4); line-height: 1.08; }
+  .room-name span { display: block; }
+  .room-text { margin-top: .6rem; color: var(--muted-on-ink); max-width: 44ch; }
+  .room-works { display: grid; justify-items: start; gap: .15rem; margin-top: var(--space-m); }
+  .room-works a { display: inline-block; padding-block: .3rem; color: #fff; text-decoration: none; background: linear-gradient(var(--highlight), var(--highlight)) 0 calc(100% - .2rem) / 0 1px no-repeat; transition: background-size .45s var(--ease-out), color .25s; }
+  .room-works a:hover, .room-works a:focus-visible { color: var(--highlight); background-size: 100% 1px; }
+
+  .film-bar { display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: .5rem; align-items: center; }
+  .ctl { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .12); color: #fff; cursor: pointer; transition: background-color .25s, color .25s; }
+  .ctl:hover { background: #fff; color: var(--ink-deep); }
+  .ctl svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ctl .i-play { stroke: none; }
+  .i-pause, .film.is-playing .i-play, .i-on, .film.has-sound .i-off { display: none; }
+  .film.is-playing .i-pause, .film.has-sound .i-on { display: inline; }
+  .ctl:focus-visible, .stop:focus-visible { outline: 2px solid var(--highlight); outline-offset: 3px; }
+
+  /* Le parcours : une ligne continue, une étape par salle */
+  .path { grid-column: 1 / -1; display: flex; margin: var(--space-s) calc(var(--gutter) * -1) 0; padding: .25rem var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .path::-webkit-scrollbar { display: none; }
+  .stop { position: relative; flex: 0 0 auto; padding: 0 1.4rem .5rem 0; border: 0; background: none; color: var(--muted-on-ink); font: inherit; font-size: .875rem; text-align: left; white-space: nowrap; cursor: pointer; transition: color .3s; }
+  .stop:hover, .stop[aria-current] { color: #fff; }
+  .stop-line { position: absolute; inset: 0 0 auto; height: 1px; background: rgb(255 255 255 / .3); }
+  .stop-line::after { content: ''; position: absolute; inset: 0; height: 2px; background: var(--highlight); transform: scaleX(var(--p, 0)); transform-origin: left; }
+  .stop-name { display: block; min-height: 2.75rem; padding-top: .85rem; }
+  .stop-view { display: none; }
+
+  .film-credit { padding-block: 1.25rem 2rem; color: var(--muted-on-ink); font-size: .75rem; }
+
+  @media (min-width: 40rem) { .film-door { aspect-ratio: 16 / 9; } }
+
+  /* ------------------------------------------------ Grand écran : plein cadre */
+  @media (min-width: 62rem) and (min-height: 36rem) {
+    .film-stage { display: grid; }
+    .film-door, .film-ui { grid-area: 2 / 1; }
+    .film-door { aspect-ratio: auto; height: 100vh; height: 100svh; }
+    .film-door::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(to top, rgb(3 32 38 / .94), rgb(3 32 38 / .62) 28%, rgb(3 32 38 / 0) 62%); }
+    .leaf { z-index: 1; }
+    .film-ui { display: block; z-index: 2; align-self: end; width: 100%; max-width: var(--max); margin-inline: auto; padding: 0 var(--gutter) 2rem; pointer-events: none; }
+    .film-ui a, .film-ui button { pointer-events: auto; }
+    .rooms { margin: 0; }
+    .film-ui:has(.stop:not([aria-current]):is(:hover, :focus-visible)) .rooms { opacity: .15; }
+    .room { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-l); align-items: end; }
+    .room:not(.is-active) a { pointer-events: none; }
+    .room-name { font-size: var(--step-5); line-height: 1.02; }
+    .room-text { color: #fff; }
+    .room-works { margin: 0; min-width: 14rem; }
+    /* La marge de droite laisse la place au bouton WhatsApp. */
+    .film-bar { margin-top: 2.25rem; padding-right: 5rem; }
+    .path { grid-column: auto; margin: 0 0 0 1rem; padding: 0; overflow: visible; }
+    .stop { flex: 1 1 0; padding-right: .5rem; }
+    .stop-view { display: block; position: absolute; left: 0; bottom: calc(100% + .9rem); width: 11rem; max-width: none; height: auto; aspect-ratio: 16 / 9; object-fit: cover; pointer-events: none; opacity: 0; clip-path: inset(0 50%); transition: clip-path .5s var(--ease-out), opacity .2s; }
+    .stop:not([aria-current]):is(:hover, :focus-visible) .stop-view { opacity: 1; clip-path: inset(0); }
+  }
+
+  /* ------------------------------------------------ La porte (pilotée par --open, 0 → 1) */
+  @media (min-width: 62rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
+    :global(.js) .film-scroll { height: 230vh; height: 230svh; }
+    :global(.js) .film-stage { --half: calc(12vw + 38vw * var(--open, 0)); --out: calc(-38vw * var(--open, 0)); position: sticky; top: 0; height: 100vh; height: 100svh; padding: 0; overflow: clip; }
+    :global(.js) .film-door { grid-area: 1 / 1; background: none;
+      clip-path: inset(calc(22svh * (1 - var(--open, 0))) calc(50% - var(--half)) calc(20svh * (1 - var(--open, 0)))); }
+    :global(.js) .film-video { transform: scale(calc(1.12 - .12 * var(--open, 0))); }
+    :global(.js) .film-ui { grid-area: 1 / 1; opacity: 0; translate: 0 1.5rem; transition: opacity .6s, translate .9s var(--ease-out); }
+    :global(.js) .film.is-open .film-ui { opacity: 1; translate: none; }
+    :global(.js) .film:not(.is-open) .film-ui :is(a, button) { pointer-events: none; }
+    :global(.js) .film-head { grid-area: 1 / 1; margin: 0; padding: 0; }
+    :global(.js) .film-head h2 span { position: absolute; top: 51svh; white-space: nowrap; }
+    :global(.js) .film-head .t-left { right: calc(62vw + 2.5rem); transform: translate(var(--out), -50%); }
+    :global(.js) .film-head .t-right { left: calc(62vw + 2.5rem); transform: translate(calc(var(--out) * -1), -50%); }
+    :global(.js) .film-head p { position: absolute; left: 50%; bottom: 6svh; width: min(46ch, 90vw); max-width: none; margin: 0; text-align: center; transform: translateX(-50%); opacity: calc(1 - var(--open, 0) * 5); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .room { transition: opacity .3s, visibility .3s; }
+    .room.is-active .room-name span { animation: room-in .9s var(--ease-out) both; }
+    @keyframes room-in { from { transform: translateY(105%); } }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-film]').forEach((film) => {
+    const video = film.querySelector<HTMLVideoElement>('[data-film-video]')!;
+    const scroll = film.querySelector<HTMLElement>('[data-film-scroll]')!;
+    const ui = film.querySelector<HTMLElement>('[data-film-ui]')!;
+    const toggle = film.querySelector<HTMLButtonElement>('[data-film-toggle]')!;
+    const sound = film.querySelector<HTMLButtonElement>('[data-film-sound]')!;
+    const path = film.querySelector<HTMLElement>('[data-film-path]')!;
+    const stops = [...film.querySelectorAll<HTMLButtonElement>('[data-film-jump]')];
+    const rooms = [...film.querySelectorAll<HTMLElement>('[data-film-room]')];
+    const starts = stops.map((s) => Number(s.dataset.t));
+    const ends = stops.map((s) => Number(s.dataset.end));
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Mêmes conditions que la porte en CSS.
+    const door = window.matchMedia('(min-width: 62rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference)');
+
+    video.controls = false; // les commandes natives ne servent que sans JavaScript
+    let userPaused = reduced.matches;
+    let visible = false;
+    let current = 0;
+    let crossing = 0;
+    let frame = 0;
+
+    const render = () => {
+      const t = video.currentTime || 0;
+      let i = starts.length - 1;
+      while (i > 0 && t < starts[i] - 0.02) i--;
+      stops.forEach((s, k) => s.style.setProperty('--p', k < i ? '1' : k > i ? '0' : String(Math.max(0, Math.min(1, (t - starts[k]) / (ends[k] - starts[k]))))));
+      if (i === current) return;
+      current = i;
+      rooms.forEach((r, k) => r.classList.toggle('is-active', k === i));
+      stops.forEach((s, k) => (k === i ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current')));
+      // Mobile : fait défiler le parcours (et non la page) jusqu'à la salle en cours.
+      if (path.scrollWidth > path.clientWidth) {
+        const left = path.scrollLeft + stops[i].getBoundingClientRect().left - path.getBoundingClientRect().left - 16;
+        path.scrollTo({ left, behavior: reduced.matches ? 'auto' : 'smooth' });
+      }
+    };
+    const tick = () => { render(); frame = video.paused ? 0 : requestAnimationFrame(tick); };
+
+    const play = () => { video.play().catch(() => {}); };
+    const sync = () => {
+      film.classList.toggle('is-playing', !video.paused);
+      toggle.setAttribute('aria-label', video.paused ? 'Lire la vidéo' : 'Mettre en pause');
+      if (!video.paused && !frame) frame = requestAnimationFrame(tick);
+    };
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    video.addEventListener('seeked', render);
+
+    /* La porte s'ouvre sur les 85 premiers centièmes d'écran défilés, puis reste ouverte. */
+    const travel = () => window.innerHeight * 0.85;
+    const opening = () => (door.matches ? Math.max(0, Math.min(1, -scroll.getBoundingClientRect().top / travel())) : 1);
+    const autoplay = () => {
+      if (visible && !userPaused && opening() > 0.12) { if (video.paused) play(); }
+      else if (!visible && !video.paused) video.pause();
+    };
+    const update = () => {
+      const p = opening();
+      film.style.setProperty('--open', String(p * p * (3 - 2 * p)));
+      film.classList.toggle('is-open', p > 0.9);
+      autoplay();
+    };
+    let queued = false;
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue, { passive: true });
+    door.addEventListener('change', queue);
+    // Au clavier, atteindre une commande ouvre la porte.
+    ui.addEventListener('focusin', () => {
+      if (opening() < 0.95) window.scrollTo({ top: window.scrollY + scroll.getBoundingClientRect().top + travel() + 10, behavior: 'instant' });
+    });
+
+    /* Changer de salle : les portes se ferment, la vidéo avance, elles se rouvrent. */
+    const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+    const enter = async (i: number) => {
+      const id = ++crossing;
+      userPaused = false;
+      if (!reduced.matches) { film.classList.add('is-crossing'); await wait(470); }
+      if (id !== crossing) return;
+      const ready = new Promise((r) => video.addEventListener('seeked', r, { once: true }));
+      video.preload = 'auto';
+      video.currentTime = starts[i] + 0.03;
+      play();
+      await Promise.race([ready, wait(1500)]);
+      if (id !== crossing) return;
+      render();
+      film.classList.remove('is-crossing');
+    };
+    stops.forEach((s, i) => s.addEventListener('click', () => { void enter(i); }));
+
+    const togglePlay = () => { userPaused = !video.paused; if (video.paused) play(); else video.pause(); };
+    toggle.addEventListener('click', togglePlay);
+    video.addEventListener('click', togglePlay);
+    sound.addEventListener('click', () => {
+      video.muted = !video.muted;
+      film.classList.toggle('has-sound', !video.muted);
+      sound.setAttribute('aria-label', video.muted ? 'Activer le son' : 'Couper le son');
+      if (!video.muted && video.paused) { userPaused = false; play(); }
+    });
+
+    update();
+    if (!('IntersectionObserver' in window)) return;
+    new IntersectionObserver(([entry], io) => { if (entry.isIntersecting) { video.preload = 'auto'; io.disconnect(); } }, { rootMargin: '60% 0px' }).observe(scroll);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; autoplay(); }, { threshold: 0.45 }).observe(film.querySelector('.film-door')!);
+  });
+</script>

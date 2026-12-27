@@ -1,0 +1,97 @@
+---
+interface Props {
+  slug: string;
+  version: number;
+  items: { id: string; label: string }[];
+}
+const { slug, version, items } = Astro.props;
+---
+<div class="project-checklist" data-project-checklist data-storage-key={`medico-checklist-${slug}-v${version}`}>
+  <div class="checklist-toolbar">
+    <div>
+      <label class="label" for={`progress-${slug}`}>Votre progression</label>
+      <output data-checklist-count aria-live="polite">0 / {items.length} points préparés</output>
+    </div>
+    <a class="btn btn--ghost" href={`/checklists/${slug}.txt`} download={`checklist-${slug}.txt`}>Télécharger la checklist <span aria-hidden="true">↓</span></a>
+  </div>
+  <progress id={`progress-${slug}`} value="0" max={items.length} data-checklist-progress></progress>
+  <fieldset>
+    <legend class="visually-hidden">Points de préparation du projet</legend>
+    {items.map((item, i) => (
+      <label class="checklist-item" for={`check-${slug}-${item.id}`}>
+        <input id={`check-${slug}-${item.id}`} type="checkbox" value={item.id} />
+        <span class="checklist-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+        <span>{item.label}</span>
+      </label>
+    ))}
+  </fieldset>
+  <div class="checklist-foot">
+    <p data-checklist-storage>Les cases servent à préparer votre projet ; elles ne constituent pas une attestation de conformité.</p>
+    <button class="reset-checklist" type="button" data-checklist-reset hidden>Réinitialiser les cases</button>
+  </div>
+  <noscript><p>Les cases peuvent être cochées. Activez JavaScript pour enregistrer la progression sur cet appareil.</p></noscript>
+</div>
+<style>
+  .project-checklist { padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--line); background: var(--white); }
+  .checklist-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+  .checklist-toolbar .label { display: block; color: var(--muted); font-size: .625rem; margin-bottom: .4rem; }
+  output { font-size: 1.15rem; font-weight: 600; }
+  progress { width: 100%; height: .5rem; display: block; margin-block: 1.5rem; accent-color: var(--brand); border: 0; background: var(--paper-2); }
+  progress::-webkit-progress-bar { background: var(--paper-2); }
+  progress::-webkit-progress-value { background: var(--brand); }
+  progress::-moz-progress-bar { background: var(--brand); }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .checklist-item { display: flex; align-items: start; gap: .75rem; padding: 1rem 0; min-height: 48px; border-top: 1px solid var(--line); font-size: .9375rem; cursor: pointer; }
+  input { flex: none; width: 1.15rem; height: 1.15rem; margin: .2rem 0 0; accent-color: var(--brand); }
+  .checklist-number { flex: none; font-family: var(--font-mono); font-size: .75rem; color: var(--brand); padding-top: .15rem; }
+  .checklist-item:has(input:checked) { background: var(--paper); }
+  .checklist-foot { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .checklist-foot p, noscript p { max-width: 42rem; font-size: .8125rem; color: var(--muted); }
+  .reset-checklist { background: transparent; border: 1px solid var(--line); min-height: 44px; padding: .6rem .8rem; font-size: .8125rem; }
+  .reset-checklist:hover { border-color: var(--brand); }
+  .reset-checklist[hidden] { display: none; }
+  @media print {
+    .checklist-toolbar .btn, .reset-checklist { display: none; }
+    .project-checklist { border: 0; padding: 0; }
+    .checklist-item { break-inside: avoid; }
+  }
+</style>
+<script>
+  import { restoreChecklist } from '../lib/checklist-state';
+  document.querySelectorAll<HTMLElement>('[data-project-checklist]').forEach(root => {
+    const inputs = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    const key = root.dataset.storageKey!;
+    const count = root.querySelector<HTMLOutputElement>('[data-checklist-count]')!;
+    const progress = root.querySelector<HTMLProgressElement>('[data-checklist-progress]')!;
+    const reset = root.querySelector<HTMLButtonElement>('[data-checklist-reset]')!;
+    const storageNotice = root.querySelector<HTMLElement>('[data-checklist-storage]')!;
+    const update = () => {
+      const checked = inputs.filter(input => input.checked);
+      count.textContent = `${checked.length} / ${inputs.length} points préparés`;
+      progress.value = checked.length;
+    };
+    const notice = (saved: boolean) => {
+      storageNotice.textContent = saved
+        ? 'Progression enregistrée uniquement dans ce navigateur. Les cases ne constituent pas une attestation de conformité.'
+        : 'Enregistrement local indisponible : les cases restent utilisables pendant cette visite. Elles ne constituent pas une attestation de conformité.';
+    };
+    try {
+      const restored = restoreChecklist(localStorage.getItem(key), inputs.map(input => input.value));
+      inputs.forEach(input => { input.checked = restored.includes(input.value); });
+      localStorage.setItem(key, JSON.stringify(restored));
+      notice(true);
+    } catch { notice(false); }
+    inputs.forEach(input => input.addEventListener('change', () => {
+      update();
+      try { localStorage.setItem(key, JSON.stringify(inputs.filter(item => item.checked).map(item => item.value))); notice(true); }
+      catch { notice(false); }
+    }));
+    reset.hidden = false;
+    reset.addEventListener('click', () => {
+      inputs.forEach(input => { input.checked = false; });
+      try { localStorage.removeItem(key); notice(true); } catch { notice(false); }
+      update();
+    });
+    update();
+  });
+</script>
