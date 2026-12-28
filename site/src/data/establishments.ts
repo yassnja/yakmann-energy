@@ -82,6 +82,8 @@ export interface ReferencePhoto {
 export interface EstablishmentServiceOffer {
   source: { title: string; pages: number; reviewedAt: string };
   heroAccent: string;
+  /** Salles montrées en ouverture de page (voir SliceHero). */
+  heroRooms: { label: string; project: string; photo: number; position?: string }[];
   families: { id: string; title: string; description: string; icon: ServiceFamilyIcon; photo?: ReferencePhoto }[];
   lots: {
     id: string;
@@ -98,6 +100,8 @@ export interface EstablishmentServiceOffer {
   }[];
   /** Plan type du centre : chaque espace renvoie aux prestations qui s'y réalisent. */
   plan?: {
+    /** Surtitre de la partie ; « Votre centre, espace par espace » par défaut. */
+    kicker?: string;
     aside: string;
     aria: string;
     /** grid-template-areas sur 12 colonnes (bureau) et 2 colonnes (mobile). */
@@ -105,7 +109,7 @@ export interface EstablishmentServiceOffer {
     mobileAreas: string[];
     legend: { kind: PlanZoneKind; label: string }[];
     /** `notes` remplace, pour un espace, la ligne affichée sous un lot (lot id → texte). */
-    zones: { id: string; label: string; area: string; kind: PlanZoneKind; text: string; lots: string[]; notes?: Record<string, string>; photo?: { project: string; index: number; caption: string } }[];
+    zones: { id: string; label: string; area: string; kind: PlanZoneKind; text: string; lots: string[]; link?: { href: string; label: string }; notes?: Record<string, string>; photo?: { project: string; index: number; caption: string } }[];
     everywhere: { label: string; text: string; lots: string[] };
   };
   /** Textes propres au type d'établissement. */

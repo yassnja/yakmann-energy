@@ -1,0 +1,212 @@
+---
+// « Votre centre, espace par espace » : une maquette isométrique du plan type. Chaque pièce est
+// cliquable ; elle se soulève et sa fiche s'affiche. Sans JavaScript, toutes les fiches se suivent.
+import Image from './SiteImage.astro';
+import SectionHead from './SectionHead.astro';
+import { projectPhoto, projects } from '../data/projects';
+import { box, floorText, furniture, ground, signText } from '../lib/iso';
+import type { EstablishmentServiceOffer } from '../data/establishments';
+
+interface Props { offer: EstablishmentServiceOffer; index: string }
+const { offer, index } = Astro.props;
+const plan = offer.plan!;
+const lotTitle = new Map(offer.lots.map((lot) => [lot.id, lot.title]));
+/** « Dans tout le centre · réseaux & sécurité » → « Réseaux & sécurité ». */
+const everywhereLabel = plan.everywhere.label.split(' · ').at(-1)!.replace(/^./, (c) => c.toUpperCase());
+const zones = [...plan.zones, { id: 'partout', kind: 'public' as const, area: '', photo: undefined, ...plan.everywhere, label: everywhereLabel }];
+const first = zones[0].id;
+/** Noms courts, écrits au sol de la maquette. */
+const short: Record<string, string> = { scanner: 'Scanner', radio: 'Radio X', mammo: 'Mammographie', irm: 'IRM', accueil: 'Accueil', bureau: 'Bureau', technique: 'Technique', escalier: 'Escalier', facade: 'Façade', dialyse: 'Dialyse', ascenseur: 'Ascenseur', niveaux: 'Étages', chambres: 'Chambres', levage: 'Monte-malades' };
+const onFloor: Record<string, string> = { sanitaires: 'WC', groupe: 'Groupe' };
+const floorName = (z: { id: string; label: string }) => onFloor[z.id] ?? nameOf(z);
+const nameOf = (z: { id: string; label: string }) => short[z.id] ?? z.label;
+
+// Du quadrillage du plan aux dimensions de la maquette.
+const grid = plan.areas.map((row) => row.split(/\s+/));
+const kindOf = (area: string) => plan.zones.find((z) => z.area === area)!.kind;
+// Une rangée dont la première pièce n'apparaît qu'une fois est un couloir.
+const rowDepth = grid.map((row) => (kindOf(row[0]) === 'facade' ? 1.15 : grid.filter((r) => r[0] === row[0]).length === 1 ? 1.3 : 1));
+const rowStart = rowDepth.map((_, i) => rowDepth.slice(0, i).reduce((a, b) => a + b, 0));
+const G = 0.07, T = 0.09;
+const pieces = plan.zones.map((z) => {
+  const rowsIn = grid.flatMap((row, i) => (row.includes(z.area) ? [i] : []));
+  const c0 = grid[rowsIn[0]].indexOf(z.area), c1 = grid[rowsIn[0]].lastIndexOf(z.area) + 1;
+  const y0 = rowStart[rowsIn[0]], y1 = rowStart[rowsIn.at(-1)!] + rowDepth[rowsIn.at(-1)!];
+  const [x, y, w, d] = [c0 + G, y0 + G, c1 - c0 - 2 * G, y1 - y0 - 2 * G];
+  const slab = box(x, y, -0.2, w, d, 0.2, 'slab');
+  // Murs du fond hauts, cloisons basses : on voit l'intérieur de chaque pièce.
+  const wallY = y0 === 0 ? 1.2 : 0.28, wallX = c0 === 0 ? 1.2 : 0.28;
+  const body = z.kind === 'facade'
+    ? slab + box(x + 0.4, y + d - 0.16, 0, w - 0.8, 0.07, 0.32, 'glass') + [0, 1, 2, 3, 4, 5].map((i) => box(x + 0.38 + (i * (w - 0.84)) / 5, y + d - 0.18, 0, 0.07, 0.1, 0.32, 'dark')).join('') + box(x + 0.3, y + d - 0.22, 0.32, w - 0.6, 0.18, 0.32, 'accent') + signText(x + 0.55, y + d - 0.04, 0.4, nameOf(z), 9.5)
+    : slab + (rowsIn.length > 1 ? box(x, y, 0, w, T, wallY, 'wall') : '') + box(x, y, 0, T, d, rowsIn.length > 1 ? wallX : 0.12, 'wall') + floorText(x + 0.22, d > 3.5 ? y + 3.05 : y + d - (rowsIn.length > 1 ? 0.24 : 0.5), floorName(z), Math.min(14, (w * 40 - 16) / (floorName(z).length * 0.62))) + (furniture[z.id]?.(x, y, w) ?? '')
+      + box(x, y + d - T, 0, w, T, 0.1, 'wall') + box(x + w - T, y, 0, T, d, 0.1, 'wall');
+  return { id: z.id, x0: c0, x1: c1, y0, y1, shadow: ground(x + 0.1, y + 0.1, -0.2, w, d, 'shade'), body };
+});
+// Du fond vers l'avant : une pièce se dessine après celles qui sont à sa gauche ou derrière elle.
+const behind = (a: (typeof pieces)[number], b: (typeof pieces)[number]) => {
+  const before = a.x1 <= b.x0 || a.y1 <= b.y0, after = b.x1 <= a.x0 || b.y1 <= a.y0;
+  return before && !after;
+};
+const rooms: typeof pieces = [];
+for (let left = [...pieces]; left.length; ) {
+  const next = left.find((r) => !left.some((o) => o !== r && behind(o, r))) ?? left[0];
+  rooms.push(next);
+  left = left.filter((r) => r !== next);
+}
+const W = grid[0].length, D = rowDepth.reduce((a, b) => a + b, 0);
+const view = [-D * 0.866 * 40 - 14, -68, (W + D) * 0.866 * 40 + 28, (W + D) * 20 + 92].map((n) => Math.round(n)).join(' ');
+---
+<section class="model-section" id="plan-du-centre" aria-labelledby="plan-title" data-plan>
+  <div class="container">
+    <SectionHead index={index} kicker={plan.kicker ?? 'Votre centre, espace par espace'} id="plan-title" title="Choisissez une salle.">
+      <p slot="aside">Cliquez sur une pièce de la maquette pour voir les travaux que nous y réalisons.</p>
+    </SectionHead>
+
+    <div class="layout">
+      <div class="table">
+        <svg class="model" viewBox={view} aria-hidden="true" data-model>
+          {rooms.map((r) => <g set:html={r.shadow} />)}
+          {rooms.map((r, i) => <g class:list={['piece', { 'is-active': r.id === first }]} style={`--i:${i}`} data-piece={r.id}><g class="lift" set:html={r.body} /></g>)}
+        </svg>
+        <div class="names" role="group" aria-label={plan.aria}>
+          {zones.map((z) => <button type="button" data-plan-zone={z.id} aria-pressed={z.id === first ? 'true' : 'false'} aria-controls={`plan-panel-${z.id}`}>{nameOf(z)}</button>)}
+        </div>
+      </div>
+
+      <div class="panels" aria-live="polite">
+        {zones.map((z) => {
+          const project = z.photo && projects.find((p) => p.slug === z.photo!.project)!;
+          return (
+            <article class:list={['panel', { 'is-active': z.id === first }]} id={`plan-panel-${z.id}`} data-plan-panel={z.id} aria-labelledby={`plan-panel-title-${z.id}`}>
+              {z.photo && project && (
+                <a class="photo" href={`/realisations/${project.slug}/`}>
+                  <Image src={projectPhoto(z.photo.project, z.photo.index)} alt={z.photo.caption} widths={[480, 800, 1200]} sizes="(min-width: 75rem) 34rem, 94vw" loading="lazy" />
+                  <span>{project.name}</span>
+                </a>
+              )}
+              <h3 class="display" id={`plan-panel-title-${z.id}`}>{z.label}</h3>
+              <p class="text">{z.text}</p>
+              {z.lots.length > 0 && (
+              <ul role="list" class="works">
+                {z.lots.map((id) => <li><a href={`#lot-${id}`} data-service-lot-link>{lotTitle.get(id)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a></li>)}
+              </ul>
+              )}
+              {'link' in z && z.link && <a class="btn onward" href={z.link.href}>{z.link.label}<span class="arrow" aria-hidden="true">→</span></a>}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+    <p class="note">Maquette type, sans échelle. La répartition des salles s’établit sur les plans de votre projet.</p>
+  </div>
+</section>
+
+<style>
+  .model-section { padding-block: var(--space-2xl); background: var(--white); overflow: clip; }
+  .layout { display: grid; gap: var(--space-l); }
+  .table { min-width: 0; border-radius: 1.25rem; background: radial-gradient(90% 80% at 50% 40%, #e9f5f5, #d3e7e8); padding: 1.25rem 1rem .5rem; }
+  .model { display: block; width: 100%; height: auto; overflow: visible; }
+
+  /* Matières de la maquette : dessus clair, face avant moyenne, côté plus sombre. */
+  .model :global(path) { stroke-linejoin: round; transition: fill .5s ease; }
+  .model :global(.shade) { fill: rgb(3 44 50 / .16); }
+  .model :global(.wall.t) { fill: #fff; } .model :global(.wall.f) { fill: #e3eeee; } .model :global(.wall.s) { fill: #cfe0e1; }
+  .model :global(.slab.t) { fill: #f6fbfb; } .model :global(.slab.f) { fill: #b9d0d2; } .model :global(.slab.s) { fill: #a4c0c3; }
+  .model :global(.machine.t) { fill: #fff; } .model :global(.machine.f) { fill: #dbe5e6; } .model :global(.machine.s) { fill: #c3d3d5; }
+  .model :global(.dark.t) { fill: #2f5c62; } .model :global(.dark.f) { fill: #17434a; } .model :global(.dark.s) { fill: #0a3339; }
+  .model :global(.accent.t) { fill: #59c4c4; } .model :global(.accent.f) { fill: #23a3a8; } .model :global(.accent.s) { fill: #12868d; }
+  .model :global(.wood.t) { fill: #dcb98c; } .model :global(.wood.f) { fill: #bf9160; } .model :global(.wood.s) { fill: #a5794b; }
+  .model :global(.soft.t) { fill: #d6e2e3; } .model :global(.soft.f) { fill: #bccccd; } .model :global(.soft.s) { fill: #a8bbbd; }
+  .model :global(.plant.t) { fill: #7fb58a; } .model :global(.plant.f) { fill: #5d976b; } .model :global(.plant.s) { fill: #497f57; }
+  .model :global(.glass) { fill: rgb(120 200 205 / .4); }
+  .model :global(.ring) { fill: #9fdedd; } .model :global(.bore) { fill: #0a3339; }
+  .model :global(text) { font-family: var(--font-display); font-weight: 600; }
+  .model :global(.floor-name) { fill: #3c6a70; transition: fill .4s; }
+  .model :global(.sign-name) { fill: #fff; letter-spacing: .04em; }
+  .piece { cursor: pointer; }
+  .lift { transition: transform .8s var(--ease-expo); }
+  .piece:is(:hover, .is-hover) .lift { transform: translateY(-5px); }
+  .piece.is-active .lift { transform: translateY(-15px); }
+  .piece:is(:hover, .is-hover):not(.is-active) :global(.slab.t) { fill: #d9f1f0; }
+  .piece.is-active :global(.slab.t) { fill: #8fe0dd; } .piece.is-active :global(.slab.f) { fill: #17909a; } .piece.is-active :global(.slab.s) { fill: #0e737c; }
+  .piece.is-active :global(.floor-name) { fill: var(--ink-deep); }
+
+  .names { display: none; }
+  :global(.js) .names { display: flex; gap: .25rem 1.5rem; margin-top: 1rem; overflow-x: auto; scrollbar-width: none; }
+  .names button { position: relative; flex: none; padding: .75rem 0; border: 0; background: none; color: #3c6a70; font: inherit; font-size: .9375rem; cursor: pointer; transition: color .3s; }
+  .names button::after { content: ''; position: absolute; inset: auto 0 .45rem; height: 2px; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease-out); }
+  .names button:hover, .names button[aria-pressed='true'] { color: var(--ink-deep); }
+  .names button[aria-pressed='true']::after { transform: none; }
+  .model-section :is(a, button):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+  .panels { display: grid; gap: var(--space-l); min-width: 0; }
+  :global(.js) .panels > .panel { grid-area: 1 / 1; }
+  :global(.js) .panel:not(.is-active) { display: none; }
+  .photo { position: relative; display: block; margin-bottom: 1.5rem; border-radius: 1.25rem; overflow: hidden; background: var(--ink); }
+  .photo :global(img) { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 1.2s var(--ease-out); }
+  .photo:hover :global(img) { transform: scale(1.04); }
+  .photo span { position: absolute; left: 1rem; bottom: 1rem; padding: .4rem .9rem; border-radius: 999px; background: rgb(3 44 50 / .72); color: #fff; font-size: .8125rem; }
+  .panel h3 { font-size: var(--step-2); line-height: 1.15; color: var(--ink); }
+  .text { margin-top: .7rem; color: var(--muted); line-height: 1.6; }
+  .works { margin-top: 1.1rem; }
+  .works a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; padding-block: .5rem; border-top: 1px solid var(--line); color: var(--ink); font-weight: 500; line-height: 1.3; text-decoration: none; transition: color .25s; }
+  .works svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .45; transition: transform .4s var(--ease-out), opacity .3s; }
+  .works a:hover { color: var(--brand); }
+  .works a:hover svg { opacity: 1; transform: translateX(4px); }
+  .onward { justify-self: start; margin-top: 1.5rem; }
+  .note { margin-top: var(--space-m); color: var(--muted); font-size: .8125rem; }
+
+  @media (min-width: 48rem) {
+    .table { padding: 2rem 2rem 1rem; }
+    :global(.js) .names { flex-wrap: wrap; overflow: visible; }
+  }
+  @media (min-width: 48rem) and (max-width: 74.99rem) {
+    .panel { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-l); align-content: start; }
+    .panel .photo { grid-row: 1 / 4; align-self: start; }
+    .panel:not(:has(.photo)) { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 75rem) {
+    .layout { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+    .table { position: sticky; top: calc(var(--header-h) + 1rem); }
+    :global(.js) .panels { min-height: 46rem; align-items: start; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* À l'arrivée, le centre se construit pièce par pièce. */
+    .piece { transition: transform 1.1s var(--ease-expo) calc(var(--i) * 80ms), opacity .5s ease calc(var(--i) * 80ms); }
+    :global(.js) .model:not(.is-built) .piece { opacity: 0; transform: translateY(-70px); }
+    :global(.js) .panel.is-active > * { animation: panel-in .7s var(--ease-out) backwards; }
+    :global(.js) .panel.is-active > :nth-child(2) { animation-delay: .07s; }
+    :global(.js) .panel.is-active > :nth-child(3) { animation-delay: .12s; }
+    :global(.js) .panel.is-active > :nth-child(4) { animation-delay: .17s; }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(14px); } }
+  }
+  @media (prefers-reduced-motion: reduce) { .lift, .model :global(path) { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-plan]').forEach((root) => {
+    const model = root.querySelector<SVGElement>('[data-model]');
+    if (!model) return;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-plan-zone]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-plan-panel]')];
+    const pieces = [...root.querySelectorAll<SVGGElement>('[data-piece]')];
+    const select = (id: string) => {
+      buttons.forEach((b) => {
+        const on = b.dataset.planZone === id, row = b.parentElement!;
+        b.setAttribute('aria-pressed', String(on));
+        if (on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.offsetLeft - 16, behavior: 'smooth' });
+      });
+      pieces.forEach((p) => p.classList.toggle('is-active', p.dataset.piece === id));
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.planPanel === id));
+    };
+    buttons.forEach((b) => {
+      const piece = pieces.find((p) => p.dataset.piece === b.dataset.planZone);
+      b.addEventListener('click', () => select(b.dataset.planZone!));
+      b.addEventListener('mouseenter', () => piece?.classList.add('is-hover'));
+      b.addEventListener('mouseleave', () => piece?.classList.remove('is-hover'));
+    });
+    pieces.forEach((p) => p.addEventListener('click', () => select(p.dataset.piece!)));
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { model.classList.add('is-built'); seen.disconnect(); } }, { threshold: 0.25 });
+    seen.observe(model);
+  });
+</script>

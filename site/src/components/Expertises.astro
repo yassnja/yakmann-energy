@@ -1,8 +1,7 @@
 ---
 import SectionHead from './SectionHead.astro';
 import { serviceCount } from '../data/company';
-import EstablishmentOffers from './EstablishmentOffers.astro';
-import TradeWall from './TradeWall.astro';
+import EstablishmentRings from './EstablishmentRings.astro';
 ---
 
 <section class="section expertises" id="prestations" aria-labelledby="expertises-title">
@@ -21,10 +20,8 @@ import TradeWall from './TradeWall.astro';
 
     <div class="by-type">
       <h3 class="label trace">Par type d’établissement</h3>
-      <EstablishmentOffers compact headingLevel="h4" />
+      <EstablishmentRings />
     </div>
-    <h3 class="label trace by-trade">Par métier</h3>
-    <TradeWall />
     <p class="all-services">
       <a class="btn btn--ghost" href="/prestations/" data-magnetic="0.2">Découvrir les prestations en détail<span class="arrow" aria-hidden="true">→</span></a>
     </p>
@@ -35,10 +32,6 @@ import TradeWall from './TradeWall.astro';
   .by-type {
     display: grid;
     gap: var(--space-m);
-    margin-bottom: var(--space-xl);
-  }
-  .by-trade {
-    margin-bottom: var(--space-m);
   }
   .all-services {
     margin-top: var(--space-l);

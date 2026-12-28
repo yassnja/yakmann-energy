@@ -24,9 +24,9 @@ test('Every project photo has a descriptive caption and the page is organised in
   }
 });
 
-test('The 15 services each have a page with photos, contents and references, linked from the home page', async () => {
-  const home = await readFile(resolve(dist, 'index.html'), 'utf8');
-  const links = [...new Set([...home.matchAll(/href="\/prestations\/([a-z0-9-]+)\/"/g)].map(m => m[1]))];
+test('The 15 services each have a page with photos, contents and references, linked from the services page', async () => {
+  const index = await readFile(resolve(dist, 'prestations', 'index.html'), 'utf8');
+  const links = [...new Set([...index.matchAll(/href="\/prestations\/([a-z0-9-]+)\/"/g)].map(m => m[1]))];
   assert.equal(links.length, 15);
   for (const slug of links) {
     const html = await readFile(resolve(dist, 'prestations', slug, 'index.html'), 'utf8');

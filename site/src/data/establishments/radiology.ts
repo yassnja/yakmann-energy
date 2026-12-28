@@ -10,6 +10,13 @@ import { enhancedRadiologyPhoto } from '../enhanced-radiology';
 const serviceOffer: EstablishmentServiceOffer = {
   source: { title: 'MSI — Désignation des prestations — Centre de radiologie', pages: 4, reviewedAt: '2026-11-02' },
   heroAccent: 'de la structure aux finitions.',
+  heroRooms: [
+    { label: 'IRM', project: 'castilla', photo: 10, position: '50% 42%' },
+    { label: 'Scanner', project: 'castilla', photo: 3, position: '50% 45%' },
+    { label: 'Radiographie', project: 'vital-radiology', photo: 7, position: '50% 50%' },
+    { label: 'Mammographie', project: 'castilla', photo: 13, position: '50% 50%' },
+    { label: 'Accueil', project: 'vital-radiology', photo: 9, position: '50% 55%' },
+  ],
   families: [
     { id: 'structure', title: 'Études & structure', description: 'Les études, les ouvrages et les renforts qui préparent le bâtiment.', icon: 'structure', photo: projectReferencePhoto('le-littoral', 1, 'Chantier : installation électrique dans l’accueil') },
     { id: 'electricite', title: 'Électricité & sécurité', description: 'Alimenter les espaces, relier les systèmes et intégrer la sécurité.', icon: 'power', photo: projectReferencePhoto('al-madina', 19, 'Armoire électrique : protections et horloge', ['01']) },

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
-import EstablishmentOffers from '../../components/EstablishmentOffers.astro';
+import EstablishmentRings from '../../components/EstablishmentRings.astro';
+import TradeWall from '../../components/TradeWall.astro';
 import { company } from '../../data/company';
 import { services } from '../../data/services';
 ---
@@ -16,7 +17,13 @@ import { services } from '../../data/services';
       <h1 class="display" id="by-type-title">Choisissez votre établissement.</h1>
       <p>Chaque type d’établissement a son descriptif : un lot unique, ses prestations détaillées et un plan pour voir où elles interviennent.</p>
     </div>
-    <EstablishmentOffers headingLevel="h3" />
+    <EstablishmentRings headingLevel="h2" />
+  </section>
+
+  <section class="container by-trade" id="par-metier" aria-labelledby="by-trade-title">
+    <p class="label trace">Par métier</p>
+    <h2 class="display" id="by-trade-title">Cherchez un métier précis.</h2>
+    <TradeWall />
   </section>
 
   <aside class="cta on-ink">
@@ -35,6 +42,8 @@ import { services } from '../../data/services';
   .by-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); max-width: 46rem; }
   .by-head h1 { font-size: var(--step-4); color: var(--ink); }
   .by-head p:last-child { color: var(--muted); }
+  .by-trade { padding-block: var(--space-l) var(--space-2xl); }
+  .by-trade h2 { margin-block: var(--space-s) var(--space-m); font-size: var(--step-3); color: var(--ink); }
   .cta { background: var(--ink); color: var(--white); padding-block: var(--space-xl); }
   .cta-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-m); }
   .cta .display { font-size: var(--step-3); max-width: 22ch; }

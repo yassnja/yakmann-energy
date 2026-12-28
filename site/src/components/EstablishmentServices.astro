@@ -4,14 +4,14 @@ import Contact from './Contact.astro';
 import SectionHead from './SectionHead.astro';
 import ReferencePhoto from './ReferencePhoto.astro';
 import ReferenceLightbox from './ReferenceLightbox.astro';
-import EstablishmentPlan from './EstablishmentPlan.astro';
+import PlanModel from './PlanModel.astro';
+import SliceHero from './SliceHero.astro';
 import { projects } from '../data/projects';
 import { lotCover } from '../data/lot-covers';
 import type { EstablishmentGuide, EstablishmentType, EstablishmentServiceOffer } from '../data/establishments';
 
 interface Props { guide: EstablishmentGuide; type: EstablishmentType; offer: EstablishmentServiceOffer; }
 const { guide, type, offer } = Astro.props;
-const lotCount = offer.lots.length;
 const centres = projects.filter(project => project.category === offer.copy.referencesCategory);
 const families = offer.families.map(family => ({ ...family, lots: offer.lots.filter(lot => lot.family === family.id) }));
 const cards = families.flatMap(family => family.lots.map(lot => ({ lot, family, cover: lotCover(guide.slug, lot.id) })));
@@ -19,27 +19,9 @@ const cards = families.flatMap(family => family.lots.map(lot => ({ lot, family, 
 const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.lots.includes(id)).map(zone => zone.label);
 ---
 <article class="service-page" data-service-page data-photo-gallery data-gallery-motion>
-  <header class="service-hero container" id="introduction">
-    <nav class="service-breadcrumb" aria-label="Fil d’Ariane"><ol role="list"><li><a href="/">Accueil</a></li><li><a href="/prestations/">Prestations</a></li><li aria-current="page">{offer.copy.crumb}</li></ol></nav>
-    <div class="service-hero-grid">
-      <div class="service-hero-copy">
-        <p class="label service-eyebrow"><span aria-hidden="true"></span>{offer.copy.eyebrow}</p>
-        <h1 class="display">{guide.heading} <span>{offer.heroAccent}</span></h1>
-        <p class="service-lead">{guide.introduction[0]}</p>
-        <p class="service-intro">{guide.introduction[1]}</p>
-        <div class="service-actions"><a class="btn" href="#contact">Demander un devis <span aria-hidden="true">→</span></a><a class="service-text-link" href="#prestations">Explorer nos prestations <span aria-hidden="true">↓</span></a></div>
-        <ul class="service-signatures" role="list"><li>Études techniques</li><li>Fourniture</li><li>Installation</li></ul>
-      </div>
-      <figure class="service-hero-photo">
-        <Image src={guide.image} alt={guide.imageAlt} width={1050} widths={[480, 768, 1050]} sizes="(min-width: 70rem) 43vw, 100vw" loading="eager" fetchpriority="high" />
-        <div class="photo-stamp" aria-hidden="true"><span>{String(lotCount).padStart(2, '0')}</span><p>prestations<br />{offer.copy.stamp ?? 'en un seul lot'}</p></div>
-        <figcaption><span class="label">Du plan au lieu de soins</span><p>{guide.imageCaption}</p></figcaption>
-      </figure>
-    </div>
-    <div class="service-hero-foot"><p>La technique au service de l’espace.</p><span class="label">{offer.copy.heroFoot}</span></div>
-  </header>
+  <SliceHero guide={guide} offer={offer} rooms={offer.heroRooms} />
 
-  {offer.plan && <EstablishmentPlan offer={offer} index="01" />}
+  {offer.plan && <PlanModel offer={offer} index="01" />}
 
   <section class="section service-catalog on-ink" id="prestations" aria-labelledby="services-title">
     <div class="container">
@@ -120,37 +102,8 @@ const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.l
 
 <style>
   .service-page { --service-border: rgb(var(--ink-rgb) / .16); }
-  .service-hero { padding-top: calc(var(--header-h) + 1.5rem); }
-  .service-breadcrumb { margin-bottom: 2rem; color: var(--muted); font-size: .75rem; }
-  .service-breadcrumb ol { display: flex; flex-wrap: wrap; gap: .4rem .6rem; }
-  .service-breadcrumb li + li::before { content: '/'; margin-right: .6rem; color: var(--brand); }
-  .service-breadcrumb a { text-underline-offset: .2em; }
-  .service-hero-grid { display: grid; gap: 2rem; align-items: center; }
-  .service-hero-copy { min-width: 0; }
-  .service-eyebrow { display: flex; gap: .6rem; align-items: center; color: var(--brand); font-size: .625rem; letter-spacing: .08em; margin-bottom: 1.5rem; }
-  .service-eyebrow > span { width: .45rem; height: .45rem; background: currentColor; flex: none; }
   h1 { font-size: clamp(2.35rem, 4.5vw, 5.25rem); line-height: 1.05; max-width: 17ch; }
   h1 > span { color: var(--brand); }
-  .service-lead { font-size: clamp(1.0625rem, 1.35vw, 1.3rem); line-height: 1.6; max-width: 48ch; margin-top: 1.75rem; }
-  .service-intro { color: var(--muted); font-size: .9375rem; max-width: 52ch; margin-top: 1rem; }
-  .service-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; margin-block: 1.75rem; }
-  .service-actions .btn { font-size: .9375rem; }
-  .service-text-link { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-size: .875rem; text-decoration: underline; text-underline-offset: .3em; }
-  .service-signatures { display: flex; flex-wrap: wrap; gap: .6rem 1rem; font-size: .6875rem; color: var(--muted); }
-  .service-signatures li { display: flex; align-items: center; gap: .4rem; }
-  .service-signatures li::before { content: ''; width: .25rem; height: .25rem; background: var(--brand); }
-  .service-hero-photo { position: relative; min-width: 0; isolation: isolate; background: var(--ink); }
-  .service-hero-photo > :global(img) { width: 100%; height: auto; }
-  .service-hero-photo::after { content: ''; position: absolute; inset: 45% 0 0; z-index: 0; background: linear-gradient(transparent, rgb(var(--ink-rgb) / .94)); pointer-events: none; }
-  .photo-stamp { position: absolute; top: 1rem; right: 1rem; background: var(--paper); color: var(--ink); padding: 1rem; border-top: 3px solid var(--accent); }
-  .photo-stamp > span { font-family: var(--font-display); font-size: 3rem; line-height: 1; font-weight: 600; letter-spacing: -.05em; }
-  .photo-stamp p { font-size: .625rem; line-height: 1.5; margin-top: .4rem; }
-  .service-hero-photo figcaption { position: absolute; bottom: 0; left: 0; right: 0; z-index: 1; padding: 1.25rem; color: var(--white); }
-  .service-hero-photo figcaption .label { display: block; font-size: .5625rem; color: var(--highlight); margin-bottom: .5rem; }
-  .service-hero-photo figcaption p { font-size: .75rem; max-width: 35ch; }
-  .service-hero-foot { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding-block: 1.5rem; margin-top: 2rem; border-top: 1px solid var(--service-border); }
-  .service-hero-foot > p { font-family: var(--font-display); font-size: .9375rem; letter-spacing: -.02em; }
-  .service-hero-foot > .label { font-size: .5625rem; color: var(--muted); }
   /* ------------------------------------------------ Fiches : cartes à faire défiler, détail en panneau */
   .service-catalog { background: radial-gradient(70% 45% at 50% 68%, rgb(18 164 173 / .28), transparent 75%) var(--ink-deep); color: var(--white); overflow: clip; }
   .service-catalog :global(.section-head) { margin-bottom: var(--space-l); }
@@ -264,8 +217,6 @@ const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.l
     .scope-layout :global(.section-head) { position: sticky; top: calc(var(--header-h) + 1rem); }
   }
   @media (min-width: 70rem) {
-    .service-hero-grid { grid-template-columns: 1.1fr .9fr; gap: clamp(2rem, 4vw, 5rem); }
-    .service-hero-photo { align-self: center; }
     .service-phases { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
   .delivered { margin-top: var(--space-l); padding-top: var(--space-m); border-top: 1px solid var(--line); }

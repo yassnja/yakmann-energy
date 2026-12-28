@@ -56,6 +56,12 @@ const lotPhotos: Record<string, ReferencePhoto[]> = {
 const serviceOffer: EstablishmentServiceOffer = {
   source: { title: 'MSI — Désignation des prestations — Centre de dialyse', pages: 4, reviewedAt: '2026-11-07' },
   heroAccent: 'de la façade au groupe électrogène.',
+  heroRooms: [
+    { label: 'Salle de dialyse', project: 'dialyse-deroua', photo: 6, position: '50% 55%' },
+    { label: 'Réception', project: 'dialyse-deroua', photo: 8, position: '50% 50%' },
+    { label: 'Attente', project: 'dialyse-deroua', photo: 12, position: '50% 62%' },
+    { label: 'Postes de soins', project: 'dialyse-deroua', photo: 9, position: '50% 52%' },
+  ],
   copy: {
     lotName: 'Lot A · Travaux tout corps d’état — fourniture & installation',
     crumb: 'Dialyse',

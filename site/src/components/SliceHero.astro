@@ -1,0 +1,171 @@
+---
+// Ouverture d'une page établissement : le titre, puis une photo panoramique qui change de salle
+// par tranches en 3D, comme les coupes d'un scanner. Sans JavaScript, la première photo reste.
+import Image from './SiteImage.astro';
+import { projectPhoto, projects } from '../data/projects';
+import type { EstablishmentGuide, EstablishmentServiceOffer } from '../data/establishments';
+
+interface Props { guide: EstablishmentGuide; offer: EstablishmentServiceOffer; rooms: EstablishmentServiceOffer['heroRooms'] }
+const { guide, offer, rooms } = Astro.props;
+const slides = rooms.map((r) => ({ ...r, image: projectPhoto(r.project, r.photo), centre: projects.find((p) => p.slug === r.project)! }));
+---
+<header class="hero container" id="introduction">
+  <nav class="crumbs" aria-label="Fil d’Ariane"><ol role="list"><li><a href="/">Accueil</a></li><li><a href="/prestations/">Prestations</a></li><li aria-current="page">{offer.copy.crumb}</li></ol></nav>
+  <h1 class="display title"><span>{guide.heading}</span> <span>{offer.heroAccent}</span></h1>
+  <div class="pitch">
+    <p>{guide.introduction[0]}</p>
+    <div class="actions"><a class="btn" href="#contact">Demander un devis <span aria-hidden="true">→</span></a><a class="more" href="#prestations">Voir les prestations</a></div>
+  </div>
+
+  <div class="scanner" data-slices>
+    <div class="stage" data-stage>
+      {slides.map((s, i) => (
+        <figure class:list={['shot', { 'is-on': i === 0 }]} data-shot>
+          <Image src={s.image} alt={`${s.label}, ${s.centre.name}`} widths={[640, 1000, 1500, 2000]} sizes="(min-width: 62rem) 94vw, 130vw" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} style={`object-position:${s.position ?? '50% 50%'}`} />
+          <figcaption>{s.centre.name}{s.centre.cities.length === 1 && `, ${s.centre.cities[0]}`}</figcaption>
+        </figure>
+      ))}
+      <div class="slats" aria-hidden="true" data-slats></div>
+    </div>
+    <div class="bar">
+      <button type="button" class="pause" data-pause aria-label="Mettre le défilement en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6.5v11M15 6.5v11" /><path class="i-play" d="M9 6.5v11l8.5-5.5z" /></svg></button>
+      <div class="rooms" role="group" aria-label="Choisir une salle">
+        {slides.map((s, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-room>{s.label}</button>)}
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .hero { padding-top: calc(var(--header-h) + 1.5rem); padding-bottom: var(--space-xl); }
+  .crumbs ol { display: flex; flex-wrap: wrap; gap: .6rem; color: var(--muted); font-size: .8125rem; }
+  .crumbs li + li::before { content: '/'; margin-right: .6rem; }
+  .crumbs a { color: inherit; text-decoration: none; }
+  .crumbs a:hover { color: var(--brand); text-decoration: underline; }
+  .title { margin-top: 1.75rem; font-size: clamp(2.25rem, 5vw, 4.75rem); line-height: 1.04; }
+  .title span { display: block; }
+  .title span + span { color: var(--brand); }
+  .pitch { display: grid; gap: 1.5rem; margin-block: 1.5rem 2rem; }
+  .pitch p { max-width: 38rem; color: var(--muted); font-size: 1.0625rem; line-height: 1.6; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
+  .more { padding-block: .6rem; color: var(--ink); font-weight: 500; text-underline-offset: .35em; text-decoration-thickness: 1px; }
+  .more:hover { color: var(--brand); }
+
+  .stage { position: relative; aspect-ratio: 5 / 4; border-radius: 1rem; overflow: hidden; background: var(--ink-deep); perspective: 1800px; }
+  .shot { position: absolute; inset: 0; margin: 0; visibility: hidden; }
+  .shot.is-on { visibility: visible; }
+  .stage.is-slicing .shot :global(img) { visibility: hidden; }
+  .shot :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .shot figcaption { position: absolute; z-index: 2; left: 1.1rem; bottom: 1rem; padding: .45rem .95rem; border-radius: 999px; background: rgb(3 44 50 / .72); color: #fff; font-size: .875rem; }
+  .slats { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+  .slats :global(.slat) { position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; }
+  .slats :global(.face) { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; }
+  .slats :global(.face + .face) { transform: rotateY(180deg); }
+  .slats :global(img) { position: absolute; top: 0; max-width: none; object-fit: cover; }
+
+  .bar { display: none; }
+  :global(.js) .bar { display: flex; align-items: center; gap: 1rem; margin-top: .6rem; }
+  .rooms { display: flex; flex: 1; gap: 1.6rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .rooms button { position: relative; flex: none; padding: .85rem 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; transition: color .3s; }
+  .rooms button::after { content: ''; position: absolute; inset: auto 0 .5rem; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .7s var(--ease-out); }
+  .rooms button:hover, .rooms button[aria-pressed='true'] { color: var(--ink); }
+  .rooms button[aria-pressed='true']::after { transform: none; }
+  .pause { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--white); color: var(--ink); cursor: pointer; transition: background-color .25s, color .25s; }
+  .pause[hidden] { display: none; }
+  .pause:hover { background: var(--ink); color: #fff; }
+  .pause svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .i-play, .is-paused .i-pause { display: none; }
+  .is-paused .i-play { display: inline; }
+  .hero :is(a, button):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .hero .actions a:focus-visible { outline-offset: 4px; }
+
+  @media (min-width: 62rem) {
+    .pitch { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 3rem; margin-block: 1.25rem 1.75rem; }
+    .stage { aspect-ratio: auto; height: clamp(20rem, 100vh - 33rem, 38rem); }
+    .shot figcaption { left: 1.5rem; bottom: 1.35rem; }
+    .rooms { gap: 2.25rem; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-slices]').forEach((root) => {
+    const stage = root.querySelector<HTMLElement>('[data-stage]')!;
+    const layer = root.querySelector<HTMLElement>('[data-slats]')!;
+    const shots = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
+    const rooms = [...root.querySelectorAll<HTMLButtonElement>('[data-room]')];
+    const pauseBtn = root.querySelector<HTMLButtonElement>('[data-pause]')!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const STAY = 4600, TURN = 1000, GAP = 75;
+    let active = 0, turn = 0, timer = 0;
+    let visible = false, paused = reduced;
+
+    const settle = () => {
+      layer.replaceChildren();
+      stage.classList.remove('is-slicing');
+    };
+    /** Découpe les deux photos en tranches ; chaque tranche pivote et montre la suivante. */
+    const slice = async (from: HTMLImageElement, to: HTMLImageElement, dir: number, covered: () => void) => {
+      const mine = ++turn;
+      to.loading = 'eager';
+      await to.decode().catch(() => {});
+      if (mine !== turn) return;
+      const W = stage.clientWidth, H = stage.clientHeight, count = W < 700 ? 6 : 10;
+      const face = (img: HTMLImageElement, left: number) => {
+        const el = document.createElement('span'), copy = new Image();
+        el.className = 'face';
+        copy.src = img.currentSrc || img.src; copy.alt = '';
+        copy.style.cssText = `left:${-left}px;width:${W}px;height:${H}px;object-position:${img.style.objectPosition}`;
+        el.append(copy);
+        return el;
+      };
+      const slats = Array.from({ length: count }, (_, i) => {
+        const left = Math.round((W * i) / count), right = Math.round((W * (i + 1)) / count);
+        const el = document.createElement('span');
+        el.className = 'slat';
+        el.style.cssText = `left:${left}px;width:${right - left}px`;
+        el.append(face(from, left), face(to, left));
+        return el;
+      });
+      layer.replaceChildren(...slats);
+      await Promise.all([...layer.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+      if (mine !== turn) return;
+      stage.classList.add('is-slicing');
+      covered();
+      await Promise.all(slats.map((el, i) => el.animate(
+        [{ transform: 'rotateY(0)' }, { transform: `translateZ(-90px) rotateY(${dir * 90}deg)`, offset: 0.5 }, { transform: `rotateY(${dir * 180}deg)` }],
+        { duration: TURN, delay: (dir > 0 ? i : count - 1 - i) * GAP, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' },
+      ).finished.catch(() => {})));
+      if (mine === turn) settle();
+    };
+    const go = (i: number) => {
+      if (i !== active) {
+        const from = shots[active].querySelector('img')!, to = shots[i].querySelector('img')!;
+        const dir = i > active || (active === shots.length - 1 && i === 0) ? 1 : -1;
+        settle();
+        active = i;
+        const show = () => shots.forEach((s, k) => s.classList.toggle('is-on', k === i));
+        rooms.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+        const row = rooms[i].parentElement!;
+        if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: rooms[i].offsetLeft - row.offsetLeft - 16, behavior: reduced ? 'auto' : 'smooth' });
+        if (reduced) show();
+        else {
+          // La nouvelle photo ne prend sa place qu'une fois les tranches prêtes à la couvrir.
+          void slice(from, to, dir, show);
+        }
+      }
+      plan();
+    };
+    const plan = () => { clearTimeout(timer); if (visible && !paused) timer = window.setTimeout(() => go((active + 1) % shots.length), STAY + TURN); };
+    const setPaused = (on: boolean) => {
+      paused = on;
+      pauseBtn.classList.toggle('is-paused', on);
+      pauseBtn.setAttribute('aria-label', on ? 'Reprendre le défilement' : 'Mettre le défilement en pause');
+      plan();
+    };
+    rooms.forEach((b, i) => b.addEventListener('click', () => { setPaused(true); go(i); }));
+    pauseBtn.hidden = reduced;
+    pauseBtn.addEventListener('click', () => setPaused(!paused));
+    window.addEventListener('resize', () => { turn++; settle(); shots.forEach((s, k) => s.classList.toggle('is-on', k === active)); }, { passive: true });
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; plan(); }, { threshold: 0.25 }).observe(stage);
+  });
+</script>
