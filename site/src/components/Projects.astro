@@ -1,442 +1,245 @@
 ---
+// Accueil, réalisations : une pile de photos en profondeur, feuilletée par une roue de noms.
+// Sans JavaScript, toutes les réalisations restent affichées en grille.
 import Image from './SiteImage.astro';
 import { projects, categoryLabels, type ProjectCategory } from '../data/projects';
 
 const categories = (Object.keys(categoryLabels) as ProjectCategory[]).filter((c) => projects.some((p) => p.category === c));
-const countOf = (c: ProjectCategory) => projects.filter((p) => p.category === c).length;
-// Chaque carte feuillette quelques photos de la réalisation : la couverture puis des vues réparties sur le dossier.
-const reel = (p: (typeof projects)[number]) => {
-  const others = p.photos.map((img, k) => ({ img, k })).filter(({ k }) => k !== p.cover - 1);
-  const step = Math.max(1, Math.floor(others.length / 3));
-  return [p.coverImage, ...[0, 1, 2].map((j) => others[j * step]?.img).filter(Boolean)].slice(0, Math.min(4, p.photos.length));
-};
+/** Noms courts pour la roue ; le nom complet reste sur la photo et pour les lecteurs d'écran. */
+const short: Record<string, string> = { cnss: 'CNSS', castilla: 'Castilla', 'dialyse-deroua': 'Centre de dialyse', 'tableaux-1600a': 'Tableaux 1600 A' };
+const shortName = (p: (typeof projects)[number]) => short[p.slug] ?? p.name.replace(/^Centre de radiologie /, '');
 ---
-
 <section class="section projects" id="realisations" aria-labelledby="index-title">
-  <div class="container">
-    <div class="index" data-index>
-      <div class="index-bar">
-        <h2 class="index-title" id="index-title">
-          <span class="display index-total">{projects.length}</span>
-          <span class="label">Réalisations<br />au dossier de références</span>
-        </h2>
-        <div class="filters" role="group" aria-label="Filtrer les réalisations" data-filters hidden>
-          <button type="button" class="filter" aria-pressed="true" data-filter="all">Tout <span class="filter-n">{projects.length}</span></button>
-          {
-            categories.map((c) => (
-              <button type="button" class="filter" aria-pressed="false" data-filter={c}>
-                {categoryLabels[c]} <span class="filter-n">{countOf(c)}</span>
-              </button>
-            ))
-          }
-        </div>
+  <div class="container" data-pile>
+    <div class="top">
+      <h2 class="display title" id="index-title">Nos réalisations.</h2>
+      <div class="filters" role="group" aria-label="Filtrer les réalisations">
+        <button type="button" aria-pressed="true" data-filter="all">Tout</button>
+        {categories.map((c) => <button type="button" aria-pressed="false" data-filter={c}>{categoryLabels[c]}</button>)}
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="wheel" role="group" aria-label="Choisir une réalisation" data-wheel>
+        {projects.map((p) => <button type="button" class="name" aria-label={`${p.name}, ${p.location}`} data-name>{shortName(p)}</button>)}
       </div>
 
-      <ol role="list" class="cards" data-cards>
-        {
-          projects.map((p, i) => {
-            const photos = reel(p);
-            return (
-              <li class={`card cat-${p.category}`} data-category={p.category}>
-                <a href={`/realisations/${p.slug}/`} class="card-link" data-reel>
-                  <span class="card-media">
-                    {photos.map((img, k) => (
-                      <Image
-                        src={img}
-                        alt=""
-                        widths={[360, 560]}
-                        sizes="(max-width: 40rem) 100vw, (max-width: 62rem) 50vw, 25vw"
-                        class:list={['card-img', { 'is-on': k === 0 }]}
-                        data-frame={k}
-                      />
-                    ))}
-                    {photos.length > 1 && (
-                      <span class="segs" aria-hidden="true">
-                        {photos.map((_, k) => <span class:list={['seg', { 'is-on': k === 0 }]} />)}
-                      </span>
-                    )}
-                    <span class="label card-cat">{categoryLabels[p.category]}</span>
-                    <span class="label card-count" aria-hidden="true">{String(p.photos.length).padStart(2, '0')} photos</span>
-                  </span>
-                  <span class="card-body">
-                    <span class="label card-meta"><span class="card-num">{String(i + 1).padStart(2, '0')}</span>{p.location}</span>
-                    <span class="card-name">{p.name}</span>
-                    {p.scope && <span class="card-scope">{p.scope.join(' · ')}</span>}
-                    <span class="card-go" aria-hidden="true">Voir la réalisation <span>→</span></span>
-                  </span>
-                </a>
-              </li>
-            );
-          })
-        }
+      <ol role="list" class="pile" data-stage>
+        {projects.map((p) => (
+          <li class="sheet" data-sheet data-category={p.category}>
+            <a href={`/realisations/${p.slug}/`} draggable="false">
+              <Image src={p.coverImage} alt="" widths={[480, 800, 1200, 1600]} sizes="(min-width: 62rem) 50rem, 100vw" loading="lazy" draggable="false" />
+              <span class="caption">
+                <span class="caption-name">{p.name}</span>
+                <span class="caption-place">{categoryLabels[p.category]}{p.cities.length > 0 && ` · ${p.location}`}</span>
+              </span>
+              <span class="open" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" /></svg></span>
+            </a>
+          </li>
+        ))}
       </ol>
-      <p class="more" data-more-wrap hidden>
-        <button type="button" class="btn btn--ghost" data-more aria-expanded="false">
-          <span class="btn-label">Voir les {projects.length} réalisations</span><span class="arrow" aria-hidden="true">↓</span>
-        </button>
-      </p>
-      <p class="filter-status visually-hidden" aria-live="polite" data-filter-status></p>
+
+      <div class="tools">
+        <button type="button" data-step="-1" aria-label="Réalisation précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.5 6-6 6 6" /></svg></button>
+        <button type="button" data-step="1" aria-label="Réalisation suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg></button>
+        <button type="button" data-pause aria-label="Mettre le défilement en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6.5v11M15 6.5v11" /><path class="i-play" d="M9 6.5v11l8.5-5.5z" /></svg></button>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  .projects {
-    background: var(--paper);
-  }
-  .index-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: end;
-    gap: var(--space-m);
-    padding-bottom: var(--space-m);
-    margin-bottom: var(--space-l);
-    border-bottom: 1px solid var(--ink);
-  }
-  .index-title {
-    display: flex;
-    align-items: end;
-    gap: 1rem;
-    margin: 0;
-    font: inherit;
-  }
-  .index-total {
-    font-size: var(--step-5);
-    line-height: 0.8;
-    color: var(--ink);
-  }
-  .index-title .label {
-    color: var(--muted);
-    line-height: 1.5;
-  }
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-  .filters[hidden] {
-    display: none;
-  }
-  .filter {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.5rem;
-    padding: 0.45rem 0.55rem 0.45rem 0.95rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--white);
-    font-size: 0.875rem;
-    font-weight: 500;
-    transition:
-      background-color 0.25s,
-      color 0.25s,
-      border-color 0.25s;
-  }
-  .filter-n {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.6rem;
-    height: 1.6rem;
-    padding-inline: 0.35rem;
-    border-radius: 999px;
-    background: var(--paper-2);
-    color: var(--brand);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-  }
-  .filter:hover {
-    border-color: var(--ink);
-  }
-  .filter[aria-pressed='true'] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--white);
-  }
-  .filter[aria-pressed='true'] .filter-n {
-    background: var(--highlight);
-    color: var(--ink-deep);
-  }
+  .projects { background: var(--paper); overflow: clip; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); }
+  .title { font-size: var(--step-4); line-height: 1.05; }
+  .filters, .wheel, .tools { display: none; }
 
-  /* Cartes : chaque catégorie a sa couleur repère (filet supérieur et pastille). */
-  .card { --cat: var(--accent); }
-  .card.cat-hopital { --cat: #2f6fb2; }
-  .card.cat-clinique { --cat: #b5813a; }
-  .card.cat-dialyse { --cat: #7a5bb5; }
-  .card.cat-energie { --cat: #d0a21c; }
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-    gap: var(--space-l) var(--space-m);
-  }
-  .card[hidden],
-  .cards.is-clipped .card.is-extra {
-    display: none;
-  }
-  .more {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--space-l);
-  }
-  .more[hidden] {
-    display: none;
-  }
-  .card-link {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: 0.9rem;
-    height: 100%;
-    text-decoration: none;
-    color: var(--ink);
-  }
-  .card-media {
-    position: relative;
-    display: block;
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    background: var(--ink);
-    box-shadow: inset 0 3px 0 var(--cat);
-  }
-  .card-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transform: scale(1.06);
-    transition:
-      opacity 0.6s ease,
-      transform 2.4s var(--ease-out);
-  }
-  .card-img.is-on {
-    opacity: 1;
-    transform: none;
-  }
-  .card-link:hover .card-img.is-on {
-    transform: scale(1.04);
-  }
-  .card-media::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-top: 3px solid var(--cat);
-    background: linear-gradient(to bottom, rgb(3 44 50 / 0.55), transparent 32%, transparent 70%, rgb(3 44 50 / 0.55));
-    pointer-events: none;
-  }
-  .segs {
-    position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    right: 0.75rem;
-    z-index: 2;
-    display: flex;
-    gap: 0.25rem;
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  .card-link:hover .segs,
-  .card-link:focus-visible .segs {
-    opacity: 1;
-  }
-  .seg {
-    flex: 1;
-    height: 2px;
-    background: rgb(255 255 255 / 0.35);
-  }
-  .seg.is-on {
-    background: #fff;
-  }
-  .card-cat {
-    position: absolute;
-    left: 0.75rem;
-    top: 0.85rem;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: #fff;
-    font-size: 0.5625rem;
-    transition: opacity 0.3s;
-  }
-  .card-cat::before {
-    content: '';
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 50%;
-    background: var(--cat);
-    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85);
-  }
-  .card-link:hover .card-cat {
-    opacity: 0;
-  }
-  .card-count {
-    position: absolute;
-    right: 0.75rem;
-    bottom: 0.7rem;
-    z-index: 1;
-    color: #fff;
-    font-size: 0.5625rem;
-  }
-  .card-body {
-    display: grid;
-    gap: 0.35rem;
-    align-content: start;
-  }
-  .card-meta {
-    display: flex;
-    gap: 0.75rem;
-    color: var(--muted);
-    font-size: 0.625rem;
-  }
-  .card-num {
-    color: var(--brand);
-  }
-  .card-name {
-    font-family: var(--font-display);
-    font-stretch: 108%;
-    font-weight: 600;
-    font-size: var(--step-1);
-    line-height: 1.2;
-    text-wrap: balance;
-  }
-  .card-scope {
-    color: var(--muted);
-    font-size: 0.875rem;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .card-go {
-    margin-top: 0.35rem;
-    color: var(--brand);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    opacity: 0;
-    transform: translateY(0.35rem);
-    transition:
-      opacity 0.3s,
-      transform 0.4s var(--ease-out);
-  }
-  .card-link:hover .card-go,
-  .card-link:focus-visible .card-go {
-    opacity: 1;
-    transform: none;
-  }
-  .card-link:hover .card-name {
-    color: var(--brand);
-  }
-  .card-link:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 4px;
-  }
-  @media (max-width: 40rem) {
-    .card-media {
-      aspect-ratio: 16 / 10;
-    }
-    .cards {
-      gap: var(--space-m);
-    }
-  }
-  @media (hover: none) {
-    .card-go {
-      opacity: 1;
-      transform: none;
-    }
-  }
+  /* Sans JavaScript : une grille simple. */
+  .pile { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); gap: var(--space-m); margin-top: var(--space-l); }
+  .sheet a { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: .9rem; overflow: hidden; color: #fff; text-decoration: none; background: var(--ink); }
+  .sheet :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .sheet a::before { content: ''; position: absolute; inset: 50% 0 0; background: linear-gradient(to top, rgb(2 31 36 / .88), rgb(2 31 36 / .45) 50%, transparent); }
+  .caption { position: absolute; inset: auto 1.5rem 1.35rem; display: grid; gap: .25rem; }
+  .caption-name { font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; line-height: 1.2; }
+  .caption-place { font-size: .9375rem; color: #d5e8e8; }
+  .open { position: absolute; right: 1.25rem; top: 1.25rem; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: #fff; color: var(--ink); transition: background-color .3s, transform .5s var(--ease-out); }
+  .sheet a:hover .open { background: var(--highlight); transform: scale(1.08); }
+  .projects svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .projects :is(a, button):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 
+  :global(.js) .filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .filters button { min-height: 2.75rem; padding: .5rem 1.1rem; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: .9375rem; cursor: pointer; transition: background-color .3s, color .3s; }
+  .filters button:hover { color: var(--ink); }
+  .filters button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+
+  :global(.js) .desk { display: grid; gap: 1rem; margin-top: 1rem; }
+  :global(.js) .pile { position: relative; display: block; order: -1; margin: 0; aspect-ratio: 1 / 1; perspective: 1500px; perspective-origin: 50% 20%; touch-action: pan-y; user-select: none; }
+  :global(.js) .sheet { position: absolute; inset: auto 0 0; display: none; will-change: transform; }
+  :global(.js) .sheet a { box-shadow: 0 1.5rem 3rem -1.5rem rgb(3 44 50 / .45); }
+  /* Un voile couleur papier éloigne les photos du fond. */
+  :global(.js) .sheet a::after { content: ''; position: absolute; inset: 0; background: var(--paper); opacity: var(--veil, 0); pointer-events: none; }
+  :global(.js) .sheet :is(.caption, .open) { opacity: var(--front, 0); }
+  :global(.js) .wheel { position: relative; display: block; height: 11rem; overflow: hidden; perspective: 700px; mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+  .name { position: absolute; top: 50%; left: 0; height: 3.5rem; margin-top: -1.75rem; padding: 0; border: 0; background: none; color: var(--ink); font-family: var(--font-display); font-size: var(--step-2); font-weight: 600; line-height: 3.5rem; letter-spacing: -.02em; white-space: nowrap; text-align: left; transform-origin: left center; cursor: pointer; }
+  .name:hover { color: var(--brand); }
+  .projects .name:focus-visible { outline-offset: -4px; }
+  :global(.js) .tools { display: flex; gap: .5rem; }
+  .tools button { display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--white); color: var(--ink); cursor: pointer; transition: background-color .25s, color .25s; }
+  .tools button:hover { background: var(--ink); color: #fff; }
+  .tools button[hidden] { display: none; }
+  .i-play, .is-paused .i-pause { display: none; }
+  .is-paused .i-play { display: inline; }
+
+  @media (max-width: 61.99rem) {
+    .caption { inset: auto 1.1rem 1.1rem; }
+    .open { right: 1rem; top: 1rem; }
+    :global(.js) .filters { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .filters button { flex: none; }
+  }
+  @media (min-width: 62rem) {
+    :global(.js) .desk { grid-template: minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--space-l); height: clamp(31rem, 68vh, 44rem); }
+    :global(.js) .pile { grid-area: 1 / 2 / 3 / 3; order: 0; aspect-ratio: auto; }
+    :global(.js) .sheet a { aspect-ratio: auto; height: clamp(22rem, 50vh, 33rem); }
+    :global(.js) .wheel { grid-area: 1 / 1; height: 100%; }
+    .name { font-size: clamp(2rem, 3.1vw, 3rem); height: 4.5rem; margin-top: -2.25rem; line-height: 4.5rem; }
+  }
 </style>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-index]');
-  if (root) {
-    const cards = [...root.querySelectorAll<HTMLLIElement>('.card')];
-    const filters = root.querySelector<HTMLElement>('[data-filters]')!;
-    const status = root.querySelector<HTMLElement>('[data-filter-status]')!;
-    const buttons = [...filters.querySelectorAll<HTMLButtonElement>('.filter')];
+  document.querySelectorAll<HTMLElement>('[data-pile]').forEach((root) => {
+    const sheets = [...root.querySelectorAll<HTMLElement>('[data-sheet]')];
+    const links = sheets.map((s) => s.querySelector('a')!);
+    const names = [...root.querySelectorAll<HTMLButtonElement>('[data-name]')];
+    const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const stage = root.querySelector<HTMLElement>('[data-stage]')!;
+    const pauseBtn = root.querySelector<HTMLButtonElement>('[data-pause]')!;
+    const wide = window.matchMedia('(min-width: 62rem)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    filters.hidden = false;
+    const STAY = 3600, DEPTH = 6;
 
-    // Les 8 premières réalisations d'abord ; le reste s'affiche sur demande ou dès qu'un filtre est choisi.
-    const grid = root.querySelector<HTMLElement>('[data-cards]')!;
-    const moreWrap = root.querySelector<HTMLElement>('[data-more-wrap]')!;
-    const more = root.querySelector<HTMLButtonElement>('[data-more]')!;
-    const FIRST = window.matchMedia('(max-width: 40rem)').matches ? 4 : 8;
-    cards.forEach((c, k) => c.classList.toggle('is-extra', k >= FIRST));
-    let expanded = false;
-    const clip = (on: boolean) => {
-      grid.classList.toggle('is-clipped', on);
-      moreWrap.hidden = !on;
-    };
-    clip(cards.length > FIRST);
-    more.addEventListener('click', () => {
-      expanded = true;
-      more.setAttribute('aria-expanded', 'true');
-      clip(false);
-      const extra = cards.filter((c) => c.classList.contains('is-extra'));
-      if (!reduced) extra.forEach((c, k) => c.animate([{ opacity: 0, transform: 'translateY(1.5rem)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: Math.min(k, 8) * 50, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
-      extra[0]?.querySelector('a')?.focus({ preventScroll: true });
-    });
+    let list = sheets.map((_, i) => i); // réalisations retenues par le filtre
+    let pos = 0, from = 0, target = 0;  // position dans la pile, sans limite : la pile boucle
+    let spread = reduced ? 1 : 0;       // 0 = pile fermée, 1 = pile dépliée
+    let spreadFrom = spread, startAt = 0, length = 0;
+    let frame = 0, timer = 0;
+    let visible = false, paused = reduced, held = false;
 
-    // Au survol, la carte feuillette les photos de la réalisation, à la manière d'une story.
-    root.querySelectorAll<HTMLElement>('[data-reel]').forEach((link) => {
-      const frames = [...link.querySelectorAll<HTMLElement>('[data-frame]')];
-      const segs = [...link.querySelectorAll<HTMLElement>('.seg')];
-      if (frames.length < 2 || reduced) return;
-      let i = 0;
-      let timer = 0;
-      const go = (n: number) => {
-        i = n % frames.length;
-        frames.forEach((f, k) => f.classList.toggle('is-on', k === i));
-        segs.forEach((s, k) => s.classList.toggle('is-on', k <= i));
-      };
-      const start = () => {
-        window.clearInterval(timer);
-        timer = window.setInterval(() => go(i + 1), 1100);
-      };
-      const stop = () => {
-        window.clearInterval(timer);
-        go(0);
-      };
-      link.addEventListener('mouseenter', start);
-      link.addEventListener('focus', start);
-      link.addEventListener('mouseleave', stop);
-      link.addEventListener('blur', stop);
-    });
+    const mod = (a: number, n: number) => ((a % n) + n) % n;
+    const current = () => list[mod(Math.round(target), list.length)];
 
-    // Filtrage animé (FLIP) : les cartes restantes glissent vers leur nouvelle place.
-    buttons.forEach((btn) =>
-      btn.addEventListener('click', () => {
-        const filter = btn.dataset.filter;
-        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        const visible = (c: HTMLElement) => !c.hidden && c.offsetParent !== null;
-        const before = new Map(cards.filter(visible).map((c) => [c, c.getBoundingClientRect()]));
-        clip(filter === 'all' && !expanded && cards.length > FIRST);
-        let count = 0;
-        cards.forEach((card) => {
-          const show = filter === 'all' || card.dataset.category === filter;
-          card.hidden = !show;
-          if (show) count++;
-        });
-        if (!reduced) {
-          cards.forEach((card) => {
-            if (!visible(card)) return;
-            const was = before.get(card);
-            const now = card.getBoundingClientRect();
-            if (was) {
-              const dx = was.left - now.left;
-              const dy = was.top - now.top;
-              if (dx || dy) card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.16,1,.3,1)' });
-            } else {
-              card.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'ease-out' });
-            }
-          });
+    const draw = () => {
+      const n = list.length;
+      const row = wide.matches ? 76 : 52, rise = wide.matches ? 40 : 26;
+      const shown = new Set(list);
+      sheets.forEach((s, i) => { if (!shown.has(i)) { s.style.display = 'none'; names[i].style.visibility = 'hidden'; } });
+      list.forEach((i, k) => {
+        // Pile : 0 devant, positif vers le fond, négatif quand la photo s'envole vers le visiteur
+        let d = mod(k - pos, n);
+        if (n > 1 && d > n - 1) d -= n;
+        const s = sheets[i].style;
+        if (d > DEPTH) s.display = 'none';
+        else {
+          const back = Math.max(0, d) * spread, out = Math.max(0, -d);
+          s.display = 'block';
+          s.zIndex = String(100 - Math.ceil(d));
+          s.transform = `translate3d(0, ${out * 90 - back * rise}px, ${out * 420 - back * 130}px) rotateX(${-out * 14}deg)`;
+          s.opacity = String(d < 0 ? Math.max(0, 1 - out * 1.35) : Math.min(1, DEPTH - d));
+          s.setProperty('--veil', String(Math.min(0.85, Math.max(0, d) * 0.15)));
+          s.setProperty('--front', String(Math.max(0, 1 - Math.abs(d) * 2.5)));
+          s.pointerEvents = d < -0.5 ? 'none' : '';
         }
-        status.textContent = `${count} réalisation${count > 1 ? 's' : ''} affichée${count > 1 ? 's' : ''}`;
-      }),
-    );
-  }
+        // Roue : le nom choisi au centre, les voisins au-dessus et au-dessous
+        let w = mod(k - pos + n / 2, n) - n / 2;
+        if (n === 2 && w === -1) w = 1;
+        const far = Math.abs(w), b = names[i].style;
+        b.visibility = far > 3.6 ? 'hidden' : 'visible';
+        b.opacity = String(Math.max(0, far < 1 ? 1 - far * 0.45 : 0.55 - (far - 1) * 0.19));
+        b.transform = `translateY(${w * row}px) rotateX(${-w * 13}deg) scale(${1 - Math.min(1, far) * 0.3})`;
+      });
+    };
+
+    const ease = (t: number) => 1 - (1 - t) ** 4;
+    const loop = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - startAt) / length));
+      pos = from + (target - from) * ease(t);
+      spread = spreadFrom + (1 - spreadFrom) * ease(t);
+      draw();
+      frame = t < 1 ? requestAnimationFrame(loop) : 0;
+    };
+    const move = (ms: number) => {
+      from = pos; spreadFrom = spread; startAt = performance.now(); length = ms;
+      if (reduced) { pos = target; spread = 1; draw(); } else if (!frame) frame = requestAnimationFrame(loop);
+      const on = current();
+      links.forEach((a, i) => { a.tabIndex = i === on ? 0 : -1; a.setAttribute('aria-hidden', String(i !== on)); });
+      names.forEach((b, i) => { b.tabIndex = i === on ? 0 : -1; b.setAttribute('aria-pressed', String(i === on)); });
+    };
+    const plan = () => {
+      clearTimeout(timer);
+      if (visible && !paused && !held && list.length > 1) timer = window.setTimeout(() => { target += 1; move(1300); plan(); }, STAY);
+    };
+    const setPaused = (on: boolean) => {
+      paused = on;
+      pauseBtn.classList.toggle('is-paused', on);
+      pauseBtn.setAttribute('aria-label', on ? 'Reprendre le défilement' : 'Mettre le défilement en pause');
+      plan();
+    };
+    const step = (by: number) => { if (list.length < 2) return; setPaused(true); target += by; move(1000); };
+    /** Par le chemin le plus court : la pile défile jusqu'à la réalisation choisie. */
+    const goTo = (i: number) => {
+      const n = list.length, k = list.indexOf(i);
+      const by = mod(k - target + n / 2, n) - n / 2;
+      setPaused(true);
+      if (by) { target += by; move(900 + Math.min(700, Math.abs(by) * 120)); }
+    };
+
+    names.forEach((b, i) => {
+      b.addEventListener('click', () => goTo(i));
+      b.addEventListener('keydown', (e) => {
+        const by = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        if (!by) return;
+        e.preventDefault(); step(by);
+        const next = names[current()];
+        next.style.visibility = 'visible'; next.focus({ preventScroll: true });
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
+    pauseBtn.hidden = reduced;
+    pauseBtn.addEventListener('click', () => setPaused(!paused));
+
+    filters.forEach((b) => b.addEventListener('click', () => {
+      filters.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      list = sheets.flatMap((s, i) => (b.dataset.filter === 'all' || s.dataset.category === b.dataset.filter ? [i] : []));
+      pos = target = 0; spread = reduced ? 1 : 0;
+      root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((s) => (s.hidden = list.length < 2));
+      pauseBtn.hidden = reduced || list.length < 2;
+      move(1200); plan();
+    }));
+
+    // Glisser à gauche ou à droite feuillette ; un clic au fond de la pile ramène la photo devant.
+    let downX = 0, dragged = false;
+    stage.addEventListener('pointerdown', (e) => { downX = e.clientX; dragged = false; });
+    window.addEventListener('pointerup', (e) => {
+      if (!downX) return;
+      const dx = e.clientX - downX; downX = 0;
+      if (Math.abs(dx) > 40) { dragged = true; setTimeout(() => { dragged = false; }, 50); step(dx < 0 ? 1 : -1); }
+    });
+    window.addEventListener('pointercancel', () => { downX = 0; });
+    links.forEach((a, i) => a.addEventListener('click', (e) => {
+      if (dragged) { e.preventDefault(); dragged = false; } else if (i !== current()) { e.preventDefault(); goTo(i); }
+    }));
+    stage.addEventListener('mouseenter', () => { held = true; plan(); });
+    stage.addEventListener('mouseleave', () => { held = false; plan(); });
+    // Le défilement s'arrête tant que le clavier est dans la pile ou la roue.
+    root.addEventListener('focusin', (e) => { if ((e.target as HTMLElement).matches(':focus-visible')) { held = true; plan(); } });
+    root.addEventListener('focusout', () => { held = false; plan(); });
+    wide.addEventListener('change', draw);
+
+    draw();
+    let opened = false;
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !opened) { opened = true; move(1600); }
+      plan();
+    }, { threshold: 0.3 }).observe(stage);
+  });
 </script>

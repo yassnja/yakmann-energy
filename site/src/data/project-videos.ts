@@ -52,12 +52,14 @@ export const projectVideos: Record<string, ProjectVideo> = {
   },
 };
 
-/** Extraits courts du parcours patient (page d'accueil), par espace du plan type. */
-export const tourClips: Record<string, { src: string; poster: string; caption: string; project: string }> = {
-  facade: { src: `${base}/facade.mp4`, poster: `${base}/facade.jpg`, caption: 'Façade et enseignes', project: 'castilla' },
-  accueil: { src: `${base}/accueil.mp4`, poster: `${base}/accueil.jpg`, caption: 'Accueil et circulation', project: 'castilla' },
-  radio: { src: `${base}/radio.mp4`, poster: `${base}/radio.jpg`, caption: 'Salle de radiographie', project: 'castilla' },
-  scanner: { src: `${base}/scanner.mp4`, poster: `${base}/scanner.jpg`, caption: 'Salle scanner', project: 'castilla' },
-  irm: { src: `${base}/irm.mp4`, poster: `${base}/irm.jpg`, caption: 'Salle IRM', project: 'castilla' },
-  bureau: { src: `${base}/bureau.mp4`, poster: `${base}/bureau.jpg`, caption: 'Salle de réunion et bureaux', project: 'castilla' },
-};
+/** Extraits de la section radiologues (page d'accueil) : quelques secondes par espace,
+    sans personne reconnaissable. L'image d'attente est la première image de l'extrait. */
+const clip = (id: string) => ({ src: `${base}/${id}.mp4`, poster: `${base}/${id}.jpg` });
+export const tourClips = [
+  { id: 'facade', label: 'Façade', text: 'Vitrine aluminium, habillage Alucobond et enseigne lumineuse.', ...clip('facade') },
+  { id: 'accueil', label: 'Accueil', text: 'Faux plafonds, éclairage et carrelage grand format.', ...clip('accueil') },
+  { id: 'radio', label: 'Radiographie', text: 'Parois plombées et habillées, porte plombée et hublot.', ...clip('radio') },
+  { id: 'scanner', label: 'Scanner', text: 'Parois plombées, sol PVC soudé et tableau électrique dédié.', ...clip('scanner') },
+  { id: 'irm', label: 'IRM', text: 'La dalle étudiée et renforcée avant l’aménagement de la salle.', ...clip('irm') },
+  { id: 'bureau', label: 'Bureau', text: 'Climatisation gainable et précâblage informatique.', ...clip('bureau') },
+];

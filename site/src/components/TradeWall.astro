@@ -1,0 +1,155 @@
+---
+// Accueil, « Par métier » : un mur de photos, une par prestation. Choisir un métier
+// recompose le mur : ses prestations s'agrandissent et occupent toute la place.
+// Sans JavaScript et sur mobile, le mur reste lisible (grille simple sur mobile).
+import Image from './SiteImage.astro';
+import { expertises } from '../data/company';
+import { projectPhoto } from '../data/projects';
+import { serviceByLabel, type ServiceSlug } from '../data/services';
+
+/** Photo de chaque prestation, choisie à l'œil : l'ouvrage doit être visible. */
+const photos: Record<ServiceSlug, [project: string, index: number, position?: string]> = {
+  electricite: ['poste-mt', 3, '45% 50%'],
+  'desenfumage-smsi': ['clinique-ville-verte', 11, '25% 50%'],
+  'climatisation-vmc': ['le-littoral', 3, '50% 25%'],
+  'traitement-air': ['clinique-mesbahi', 12, '70% 50%'],
+  plomberie: ['cil', 12, '50% 62%'],
+  'plombage-radiologie': ['les-lumieres', 4],
+  'controle-fuites-rx': ['clinique-al-amal', 5, '50% 25%'],
+  'revetement-mural-bloc': ['clinique-ville-verte', 3, '40% 50%'],
+  'sol-conducteur-bloc': ['clinique-mesbahi', 11, '60% 60%'],
+  'menuiserie-bois': ['stendhal', 4, '45% 50%'],
+  'menuiserie-aluminium': ['cil', 8, '50% 40%'],
+  peinture: ['riverside', 7, '30% 50%'],
+  'construction-metallique': ['stendhal', 5, '65% 50%'],
+  'platre-ba13': ['stendhal', 2],
+  'revetement-sol': ['riverside', 2, '55% 70%'],
+};
+const tiles = expertises.flatMap((d) => d.services.map((label) => ({ trade: d.id, service: serviceByLabel(label) })));
+
+/** Colonnes du mur : largeur, puis hauteurs des photos empilées, en %. */
+type Column = [width: number, ...heights: number[]];
+const layouts: Record<string, Column[]> = {
+  tous: [[20, 40, 27, 33], [20, 28, 40, 32], [20, 36, 30, 34], [20, 30, 32, 38], [20, 39, 34, 27]],
+  2: [[58, 100], [42, 100]],
+  3: [[55, 100], [45, 54, 46]],
+  4: [[36, 100], [30, 46, 54], [34, 100]],
+  6: [[36, 58, 42], [28, 40, 60], [36, 58, 42]],
+};
+const place = (columns: Column[]) => {
+  let x = 0;
+  return columns.flatMap(([w, ...heights]) => {
+    let y = 0;
+    const cells = heights.map((h) => { const cell = [x, y, w, h]; y += h; return cell; });
+    x += w;
+    return cells;
+  });
+};
+const wall = place(layouts.tous);
+const intro = 'Tout ce que nous réalisons dans un établissement médical, en images.';
+const trades = [
+  { id: 'tous', title: 'Tout voir', lead: intro, cells: wall },
+  ...expertises.map((d) => ({ id: d.id, title: d.title, lead: d.lead, cells: place(layouts[d.services.length]) })),
+];
+---
+<div class="trades" data-trades>
+  <div class="tabs" role="group" aria-label="Choisir un métier">
+    {trades.map((t, i) => (
+      <button type="button" class="tab" aria-pressed={i === 0 ? 'true' : 'false'} data-trade={t.id} data-lead={t.lead} data-cells={JSON.stringify(t.cells)}>{t.title}</button>
+    ))}
+  </div>
+  <p class="lead" aria-live="polite" data-trade-lead>{intro}</p>
+
+  <ul class="wall" role="list">
+    {tiles.map(({ trade, service }, i) => {
+      const [project, index, position] = photos[service.slug];
+      const [x, y, w, h] = wall[i];
+      return (
+        <li class:list={['tile', { 'is-wide': i === tiles.length - 1 && tiles.length % 2 === 1 }]} data-tile={trade} style={`--x:${x};--y:${y};--w:${w};--h:${h};--i:${i}`}>
+          <a href={`/prestations/${service.slug}/`}>
+            <Image src={projectPhoto(project, index)} alt="" widths={[400, 720, 1200]} sizes="(min-width: 62rem) 40vw, 50vw" loading="lazy" style={position ? `object-position:${position}` : undefined} />
+            <span class="name"><span>{service.title}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</div>
+
+<style>
+  .tabs { display: flex; gap: 1.75rem; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { position: relative; flex: none; padding: .75rem 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.0625rem; cursor: pointer; transition: color .3s; }
+  .tab::after { content: ''; position: absolute; inset: auto 0 .45rem; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease-out); }
+  .tab:hover, .tab[aria-pressed='true'] { color: var(--ink); }
+  .tab[aria-pressed='true']::after { transform: none; }
+  .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .lead { max-width: 62ch; min-height: 3.2em; margin-block: var(--space-s) var(--space-m); color: var(--muted); font-size: var(--step-0); line-height: 1.6; }
+
+  .wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .tile { aspect-ratio: 3 / 4; }
+  .tile.is-wide { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+  .tile.is-off { display: none; }
+  .tile a { position: relative; display: block; height: 100%; overflow: hidden; border-radius: .75rem; background: var(--ink-deep); color: #fff; text-decoration: none; isolation: isolate; }
+  .tile a :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease-out); }
+  .tile a::after { content: ''; position: absolute; inset: 35% 0 0; background: linear-gradient(to top, rgb(3 32 38 / .88), rgb(3 32 38 / .5) 45%, transparent); }
+  .tile a:hover :global(img) { transform: scale(1.05); }
+  .tile a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .name { position: absolute; z-index: 1; left: 1rem; right: 1rem; bottom: .95rem; display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; font-size: 1rem; font-weight: 500; line-height: 1.25; }
+  .name svg { display: none; flex: none; width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  @media (min-width: 62rem) {
+    .tabs { flex-wrap: wrap; gap: 0 1.75rem; margin-inline: 0; padding-inline: 0; overflow: visible; }
+    .lead { max-width: none; }
+    .wall { --gap: .75rem; position: relative; display: block; height: clamp(36rem, 82vh, 52rem); margin: calc(var(--gap) / -2); }
+    .tile, .tile.is-off { display: block; }
+    .tile, .tile.is-wide { position: absolute; aspect-ratio: auto; padding: calc(var(--gap) / 2); left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--w) * 1%); height: calc(var(--h) * 1%); }
+    .tile.is-off { visibility: hidden; opacity: 0; transform: scale(.92); }
+    .name { left: 1.15rem; right: 1.15rem; bottom: 1.05rem; }
+    .name > span { transition: font-size .8s var(--ease-expo); }
+    .wall.is-focus .name { left: 1.6rem; right: 1.6rem; bottom: 1.4rem; }
+    .wall.is-focus .name > span { font-size: var(--step-1); }
+    .name svg { display: block; opacity: 0; translate: -.6rem 0; transition: opacity .3s, translate .5s var(--ease-out); }
+    .tile a:is(:hover, :focus-visible) .name svg { opacity: 1; translate: none; }
+  }
+  @media (min-width: 80rem) { .tabs { justify-content: space-between; } .lead { min-height: 0; } }
+  @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
+    /* Les photos restantes s'effacent, puis celles du métier glissent à leur place. */
+    .tile { transition: left .95s var(--ease-in-out), top .95s var(--ease-in-out), width .95s var(--ease-in-out), height .95s var(--ease-in-out), opacity .55s ease .4s, transform .8s var(--ease-out) .3s, visibility 0s; }
+    .tile.is-off { transition: opacity .35s ease, transform .5s ease, visibility 0s .5s, left 0s .5s, top 0s .5s, width 0s .5s, height 0s .5s; }
+    .tile:not(.is-off) { z-index: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tile a :global(img), .name svg, .name > span, .tab::after { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-trades]').forEach((root) => {
+    const wall = root.querySelector<HTMLElement>('.wall')!;
+    const lead = root.querySelector<HTMLElement>('[data-trade-lead]')!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-trade]')];
+    const tiles = [...root.querySelectorAll<HTMLElement>('[data-tile]')];
+
+    const choose = (tab: HTMLButtonElement) => {
+      const trade = tab.dataset.trade!;
+      const cells = JSON.parse(tab.dataset.cells!) as number[][];
+      tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+      lead.textContent = tab.dataset.lead!;
+      wall.classList.toggle('is-focus', trade !== 'tous');
+      let n = 0;
+      // Mobile : la dernière photo d'un nombre impair prend toute la largeur.
+      const odd = cells.length % 2 === 1;
+      tiles.forEach((tile) => {
+        const on = trade === 'tous' || tile.dataset.tile === trade;
+        tile.classList.toggle('is-off', !on);
+        if (!on) return;
+        const cell = cells[n++];
+        tile.classList.toggle('is-wide', odd && n === cells.length);
+        ['--x', '--y', '--w', '--h'].forEach((name, k) => tile.style.setProperty(name, String(cell[k])));
+      });
+      // Mobile : garde le métier choisi visible dans la rangée d'onglets.
+      const row = tab.parentElement!;
+      if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: tab.offsetLeft - row.offsetLeft - 16, behavior: 'smooth' });
+    };
+    tabs.forEach((tab) => tab.addEventListener('click', () => choose(tab)));
+  });
+</script>
