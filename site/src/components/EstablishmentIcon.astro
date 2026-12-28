@@ -1,0 +1,18 @@
+---
+import type { EstablishmentType } from '../data/establishments';
+interface Props { name: EstablishmentType['icon']; }
+const { name } = Astro.props;
+const paths: Record<EstablishmentType['icon'], string> = {
+  imaging: 'M5 4h22v24H5z M9 8h14v14H9z M16 11v8 M12 15h8 M10 28v-6 M22 28v-6',
+  clinic: 'M5 28V10h22v18 M11 10V4h10v6 M13 17h6 M16 14v6 M12 28v-5h8v5',
+  hospital: 'M3 28V13h7 M22 13h7v15 M10 28V4h12v24 M13 10h6 M16 7v6 M14 28v-7h4v7',
+  consultation: 'M11 10a5 5 0 1 0 10 0a5 5 0 1 0-10 0 M6 28v-4a10 10 0 0 1 20 0v4 M13 24h6 M16 21v6',
+  laboratory: 'M11 4h10 M13 4v10L5 26q-1 2 2 2h18q3 0 2-2l-8-12V4 M9 21h14 M12 25h1 M19 23h1',
+  pharmacy: 'M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z',
+  dialysis: 'M16 3C13 9 6 14 6 20a10 10 0 0 0 20 0c0-6-7-11-10-17z M10 21h4l2-5 2 8 2-3h3',
+  dental: 'M16 7c-4-4-12-2-12 5 0 5 3 16 6 16 3 0 2-10 6-10s3 10 6 10c3 0 6-11 6-16 0-7-8-9-12-5z M11 7l5 2 5-2',
+  eye: 'M2 16s5-9 14-9 14 9 14 9-5 9-14 9S2 16 2 16z M11 16a5 5 0 1 0 10 0a5 5 0 1 0-10 0',
+  other: 'M5 4h22v24H5z M11 10h10 M11 16h10 M11 22h5',
+};
+---
+<svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d={paths[name]} /></svg>

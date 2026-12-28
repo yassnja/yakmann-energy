@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import EstablishmentOffers from '../../components/EstablishmentOffers.astro';
+import { company } from '../../data/company';
+import { services } from '../../data/services';
+---
+
+<Base
+  title={`Prestations — radiologie, dialyse, clinique — ${company.name}`}
+  description={`Centres de radiologie, centres de dialyse et cliniques : nos descriptifs par établissement. Électricité CFO/CFA, SMSI, climatisation, traitement d’air, plomberie, plombage des salles de radiologie, revêtements de bloc et second œuvre : les ${services.length} prestations de ${company.name}.`}
+>
+  <section class="container by-type" aria-labelledby="by-type-title">
+    <nav aria-label="Fil d’Ariane" class="crumbs label"><a href="/">Accueil</a><span aria-hidden="true">/</span><span aria-current="page">Prestations</span></nav>
+    <div class="by-head">
+      <p class="label trace">Par type d’établissement</p>
+      <h1 class="display" id="by-type-title">Choisissez votre établissement.</h1>
+      <p>Chaque type d’établissement a son descriptif : un lot unique, ses prestations détaillées et un plan pour voir où elles interviennent.</p>
+    </div>
+    <EstablishmentOffers headingLevel="h3" />
+  </section>
+
+  <aside class="cta on-ink">
+    <div class="container cta-inner">
+      <p class="display">Plusieurs métiers, une seule coordination.</p>
+      <a class="btn btn--light" href="/#contact" data-magnetic="0.25">Demander un devis<span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </aside>
+</Base>
+
+<style>
+  .crumbs { display: flex; gap: .6rem; color: var(--muted); margin-bottom: var(--space-l); }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { color: var(--brand); }
+  .by-type { padding-top: calc(var(--header-h) + var(--space-l)); padding-bottom: var(--space-xl); }
+  .by-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); max-width: 46rem; }
+  .by-head h1 { font-size: var(--step-4); color: var(--ink); }
+  .by-head p:last-child { color: var(--muted); }
+  .cta { background: var(--ink); color: var(--white); padding-block: var(--space-xl); }
+  .cta-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-m); }
+  .cta .display { font-size: var(--step-3); max-width: 22ch; }
+
+</style>

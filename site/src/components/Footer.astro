@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import logoWhite from '../assets/brand/logo-white.png';
+import logo from '../assets/brand/medico-solution-invest-transparent.png';
 import { company } from '../data/company';
 
 const year = new Date().getFullYear();
@@ -10,11 +10,12 @@ const year = new Date().getFullYear();
   <div class="container">
     <div class="top">
       <a href="/" class="footer-brand" aria-label={`${company.name} — accueil`}>
-        <Image src={logoWhite} alt="" width={180} densities={[1, 2]} />
+        <Image src={logo} alt={company.name} width={260} densities={[1, 2]} />
       </a>
       <nav aria-label="Navigation de pied de page">
         <ul role="list" class="footer-nav">
-          <li><a class="link-underline" href="/#expertises">Expertises</a></li>
+          <li><a class="link-underline" href="/etablissements/radiologie">Prestations Radiologie</a></li>
+          <li><a class="link-underline" href="/prestations/">Prestations</a></li>
           <li><a class="link-underline" href="/#imagerie">Salles d’imagerie</a></li>
           <li><a class="link-underline" href="/#realisations">Réalisations</a></li>
           <li><a class="link-underline" href="/#references">Références</a></li>
@@ -28,7 +29,7 @@ const year = new Date().getFullYear();
       </address>
     </div>
     <div class="bottom">
-      <p>© {year} {company.legalName}</p>
+      <p>© {year} {company.name}</p>
       <p class="legal label">
         {company.legal.map((l) => <span>{l.label} {l.value}</span>)}
       </p>
@@ -52,7 +53,12 @@ const year = new Date().getFullYear();
     border-bottom: 1px solid var(--line-on-ink);
   }
   .footer-brand {
-    width: 180px;
+    display: block;
+    width: min(260px, 100%);
+    align-self: start;
+  }
+  .footer-brand img {
+    width: 100%;
   }
   .footer-nav {
     display: grid;

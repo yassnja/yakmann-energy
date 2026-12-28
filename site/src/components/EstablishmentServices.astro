@@ -1,0 +1,456 @@
+---
+import Image from './SiteImage.astro';
+import Contact from './Contact.astro';
+import SectionHead from './SectionHead.astro';
+import ReferencePhoto from './ReferencePhoto.astro';
+import ReferenceLightbox from './ReferenceLightbox.astro';
+import EstablishmentPlan from './EstablishmentPlan.astro';
+import { projects } from '../data/projects';
+import { lotCover } from '../data/lot-covers';
+import type { EstablishmentGuide, EstablishmentType, EstablishmentServiceOffer } from '../data/establishments';
+
+interface Props { guide: EstablishmentGuide; type: EstablishmentType; offer: EstablishmentServiceOffer; }
+const { guide, type, offer } = Astro.props;
+const lotCount = offer.lots.length;
+const centres = projects.filter(project => project.category === offer.copy.referencesCategory);
+const families = offer.families.map(family => ({ ...family, lots: offer.lots.filter(lot => lot.family === family.id) }));
+const cards = families.flatMap(family => family.lots.map(lot => ({ lot, family, cover: lotCover(guide.slug, lot.id) })));
+// Espaces du plan où chaque prestation intervient.
+const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.lots.includes(id)).map(zone => zone.label);
+---
+<article class="service-page" data-service-page data-photo-gallery data-gallery-motion>
+  <header class="service-hero container" id="introduction">
+    <nav class="service-breadcrumb" aria-label="Fil d’Ariane"><ol role="list"><li><a href="/">Accueil</a></li><li><a href="/prestations/">Prestations</a></li><li aria-current="page">{offer.copy.crumb}</li></ol></nav>
+    <div class="service-hero-grid">
+      <div class="service-hero-copy">
+        <p class="label service-eyebrow"><span aria-hidden="true"></span>{offer.copy.eyebrow}</p>
+        <h1 class="display">{guide.heading} <span>{offer.heroAccent}</span></h1>
+        <p class="service-lead">{guide.introduction[0]}</p>
+        <p class="service-intro">{guide.introduction[1]}</p>
+        <div class="service-actions"><a class="btn" href="#contact">Demander un devis <span aria-hidden="true">→</span></a><a class="service-text-link" href="#prestations">Explorer nos prestations <span aria-hidden="true">↓</span></a></div>
+        <ul class="service-signatures" role="list"><li>Études techniques</li><li>Fourniture</li><li>Installation</li></ul>
+      </div>
+      <figure class="service-hero-photo">
+        <Image src={guide.image} alt={guide.imageAlt} width={1050} widths={[480, 768, 1050]} sizes="(min-width: 70rem) 43vw, 100vw" loading="eager" fetchpriority="high" />
+        <div class="photo-stamp" aria-hidden="true"><span>{String(lotCount).padStart(2, '0')}</span><p>prestations<br />{offer.copy.stamp ?? 'en un seul lot'}</p></div>
+        <figcaption><span class="label">Du plan au lieu de soins</span><p>{guide.imageCaption}</p></figcaption>
+      </figure>
+    </div>
+    <div class="service-hero-foot"><p>La technique au service de l’espace.</p><span class="label">{offer.copy.heroFoot}</span></div>
+  </header>
+
+  {offer.plan && <EstablishmentPlan offer={offer} index="01" />}
+
+  <section class="section service-catalog on-ink" id="prestations" aria-labelledby="services-title">
+    <div class="container">
+      <SectionHead index={offer.plan ? '02' : '01'} kicker="Le détail de notre intervention" id="services-title" title="Chaque prestation, sa fiche technique.">
+        <p slot="aside">Faites défiler les prestations et ouvrez celle qui vous intéresse.</p>
+      </SectionHead>
+      <div class="deck-bar" data-deck-bar hidden>
+        <div class="trades" role="group" aria-label="Filtrer par métier">
+          <button type="button" data-service-filter="all" aria-pressed="true">Toutes</button>
+          {families.map(family => <button type="button" data-service-filter={family.id} aria-pressed="false">{family.title}</button>)}
+        </div>
+        <div class="deck-arrows">
+          <button type="button" data-deck-prev aria-label="Prestations précédentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6" /></svg></button>
+          <button type="button" data-deck-next aria-label="Prestations suivantes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <ul class="deck" role="list" data-deck>
+      {cards.map(({ lot, family, cover }) => <li class="card" id={`lot-${lot.id}`} data-service-lot={lot.id} data-service-group={family.id}><div class="card-body">
+        <div class="card-photo"><Image src={cover.image} alt={cover.alt} width={720} widths={[360, 540, 720, 960]} sizes="(max-width: 28rem) 95vw, 30rem" loading="lazy" style={`object-position: ${cover.position}`} /></div>
+        <p class="card-family">{family.title}</p>
+        <h3 class="card-title">{lot.title}</h3>
+        <p class="card-summary">{lot.summary}</p>
+        <button type="button" class="card-open" aria-haspopup="dialog" aria-label={`Voir la fiche : ${lot.title}`}>
+          <span>Voir la fiche</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+        </button>
+      </div></li>)}
+    </ul>
+
+    <div class="container">
+      <div class="deck-progress" aria-hidden="true"><span data-deck-progress></span></div>
+      <p class="catalog-source">{offer.copy.catalogSource}</p>
+    </div>
+
+    {cards.map(({ lot, family }) => {
+      const zones = zonesFor(lot.id);
+      const photos = lot.photos ?? [];
+      return <dialog class="fiche" id={`fiche-${lot.id}`} aria-labelledby={`fiche-title-${lot.id}`}>
+        <div class="fiche-inner">
+          <button type="button" class="fiche-close" data-fiche-close aria-label="Fermer la fiche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg></button>
+          <p class="card-family">{family.title}</p>
+          <h3 class="display fiche-title" id={`fiche-title-${lot.id}`}>{lot.title}</h3>
+          <p class="fiche-summary">{lot.summary}</p>
+          <h4>La prestation comprend</h4>
+          <ul class="fiche-items">{lot.items.map(item => <li>{item}</li>)}</ul>
+          {zones.length > 0 && <><h4>Espaces concernés</h4><p class="fiche-text">{zones.join(', ')}</p></>}
+          {(lot.reference || lot.note) && <><h4>À savoir</h4>
+            {lot.reference && <p class="fiche-text">Référence du descriptif : {lot.reference}</p>}
+            {lot.note && <p class="fiche-text">{lot.note}</p>}</>}
+          {photos.length > 0 && <div class="lot-photo-gallery" data-lot-photo-gallery={lot.id}>{photos.map(photo => <ReferencePhoto photo={photo} ratio="4 / 3" sizes="(min-width: 40rem) 34rem, 100vw" />)}</div>}
+        </div>
+      </dialog>;
+    })}
+  </section>
+
+  {offer.gallery && <section class="section service-story" id={offer.copy.galleryId} aria-labelledby="story-title"><div class="container">
+    <SectionHead index={offer.plan ? '03' : '02'} kicker="Carnet de réalisations" id="story-title" title={offer.gallery.title}><p slot="aside">{offer.gallery.introduction}</p></SectionHead>
+    <div class="service-story-grid">{offer.gallery.photos.map((item, i) => <div class:list={['story-item', { 'story-main': i === 0, 'story-wide': i === 1 }]}><ReferencePhoto photo={item.photo} label={item.label} fill={i === 0} ratio={i === 1 ? '16 / 7' : '4 / 3'} sizes={i < 2 ? '(min-width: 64rem) 50vw, 100vw' : '(min-width: 64rem) 25vw, 100vw'} /></div>)}</div>
+    <div class="delivered">
+      <p class="label delivered-title">{centres.length > 1 ? `${centres.length} ${offer.copy.referencesLabel}` : offer.copy.referencesLabel} · voir {centres.length > 1 ? 'chaque réalisation' : 'la réalisation'}</p>
+      <ul role="list" class="delivered-strip">{centres.map(centre => <li><a href={`/realisations/${centre.slug}/`}><span class="delivered-img"><Image src={centre.coverImage} alt="" width={320} widths={[240, 320]} sizes="11rem" loading="lazy" /></span><span class="delivered-name">{centre.name.replace('Centre de radiologie ', '')}</span><span class="label">{centre.location}</span></a></li>)}</ul>
+    </div>
+    <p class="story-source">{offer.copy.storySource}</p>
+  </div></section>}
+
+  <section class="section service-process" id="deroulement" aria-labelledby="process-title">
+    <div class="container"><SectionHead index={String((offer.gallery ? 3 : 2) + (offer.plan ? 1 : 0)).padStart(2, '0')} kicker="Le fil du projet" id="process-title" title="Des études aux finitions, chaque intervention trouve sa place."><p slot="aside">Un déroulement indicatif pour organiser les métiers. L’ordre des interventions et leurs interfaces s’ajustent aux études, au bâtiment et au planning retenu.</p></SectionHead><ol class="service-phases" role="list">{offer.phases.map((phase, i) => <li><span class="phase-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{phase.title}</h3><p>{phase.text}</p></li>)}</ol></div>
+  </section>
+
+  <section class="section service-scope" id="perimetre" aria-labelledby="scope-title">
+    <div class="container"><div class="scope-layout"><SectionHead index={String((offer.gallery ? 4 : 3) + (offer.plan ? 1 : 0)).padStart(2, '0')} kicker="Un périmètre clair" id="scope-title" title="Ce que nous précisons avec vous."><p slot="aside">Un projet bien cadré commence par des prestations lisibles. Voici les points à intégrer à la discussion avant de définir votre devis.</p></SectionHead><div class="scope-items">{offer.scope.map(item => <div class="scope-item"><p class="label">{item.label}</p><h3>{item.title}</h3><p>{item.text}</p></div>)}</div></div></div>
+  </section>
+</article>
+<ReferenceLightbox />
+<Contact projectType={type.projectType} context={type.name} sectionIndex={String((offer.gallery ? 5 : 4) + (offer.plan ? 1 : 0)).padStart(2, '0')} heading={guide.cta.heading} intro={guide.cta.description} messagePlaceholder={guide.cta.placeholder} />
+
+<style>
+  .service-page { --service-border: rgb(var(--ink-rgb) / .16); }
+  .service-hero { padding-top: calc(var(--header-h) + 1.5rem); }
+  .service-breadcrumb { margin-bottom: 2rem; color: var(--muted); font-size: .75rem; }
+  .service-breadcrumb ol { display: flex; flex-wrap: wrap; gap: .4rem .6rem; }
+  .service-breadcrumb li + li::before { content: '/'; margin-right: .6rem; color: var(--brand); }
+  .service-breadcrumb a { text-underline-offset: .2em; }
+  .service-hero-grid { display: grid; gap: 2rem; align-items: center; }
+  .service-hero-copy { min-width: 0; }
+  .service-eyebrow { display: flex; gap: .6rem; align-items: center; color: var(--brand); font-size: .625rem; letter-spacing: .08em; margin-bottom: 1.5rem; }
+  .service-eyebrow > span { width: .45rem; height: .45rem; background: currentColor; flex: none; }
+  h1 { font-size: clamp(2.35rem, 4.5vw, 5.25rem); line-height: 1.05; max-width: 17ch; }
+  h1 > span { color: var(--brand); }
+  .service-lead { font-size: clamp(1.0625rem, 1.35vw, 1.3rem); line-height: 1.6; max-width: 48ch; margin-top: 1.75rem; }
+  .service-intro { color: var(--muted); font-size: .9375rem; max-width: 52ch; margin-top: 1rem; }
+  .service-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; margin-block: 1.75rem; }
+  .service-actions .btn { font-size: .9375rem; }
+  .service-text-link { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-size: .875rem; text-decoration: underline; text-underline-offset: .3em; }
+  .service-signatures { display: flex; flex-wrap: wrap; gap: .6rem 1rem; font-size: .6875rem; color: var(--muted); }
+  .service-signatures li { display: flex; align-items: center; gap: .4rem; }
+  .service-signatures li::before { content: ''; width: .25rem; height: .25rem; background: var(--brand); }
+  .service-hero-photo { position: relative; min-width: 0; isolation: isolate; background: var(--ink); }
+  .service-hero-photo > :global(img) { width: 100%; height: auto; }
+  .service-hero-photo::after { content: ''; position: absolute; inset: 45% 0 0; z-index: 0; background: linear-gradient(transparent, rgb(var(--ink-rgb) / .94)); pointer-events: none; }
+  .photo-stamp { position: absolute; top: 1rem; right: 1rem; background: var(--paper); color: var(--ink); padding: 1rem; border-top: 3px solid var(--accent); }
+  .photo-stamp > span { font-family: var(--font-display); font-size: 3rem; line-height: 1; font-weight: 600; letter-spacing: -.05em; }
+  .photo-stamp p { font-size: .625rem; line-height: 1.5; margin-top: .4rem; }
+  .service-hero-photo figcaption { position: absolute; bottom: 0; left: 0; right: 0; z-index: 1; padding: 1.25rem; color: var(--white); }
+  .service-hero-photo figcaption .label { display: block; font-size: .5625rem; color: var(--highlight); margin-bottom: .5rem; }
+  .service-hero-photo figcaption p { font-size: .75rem; max-width: 35ch; }
+  .service-hero-foot { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding-block: 1.5rem; margin-top: 2rem; border-top: 1px solid var(--service-border); }
+  .service-hero-foot > p { font-family: var(--font-display); font-size: .9375rem; letter-spacing: -.02em; }
+  .service-hero-foot > .label { font-size: .5625rem; color: var(--muted); }
+  /* ------------------------------------------------ Fiches : cartes à faire défiler, détail en panneau */
+  .service-catalog { background: radial-gradient(70% 45% at 50% 68%, rgb(18 164 173 / .28), transparent 75%) var(--ink-deep); color: var(--white); overflow: clip; }
+  .service-catalog :global(.section-head) { margin-bottom: var(--space-l); }
+  .deck-bar { display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
+  .deck-bar[hidden], .card[hidden] { display: none; }
+  .trades { display: flex; gap: 1.75rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .trades::-webkit-scrollbar { display: none; }
+  .trades button { flex: none; min-height: 44px; padding: .5rem 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--muted-on-ink); font-size: .9375rem; white-space: nowrap; cursor: pointer; transition: color .3s, border-color .3s; }
+  .trades button:hover { color: var(--white); }
+  .trades button[aria-pressed='true'] { color: var(--white); border-color: var(--highlight); }
+  .deck-arrows { display: none; gap: .6rem; }
+  .deck-arrows button { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 1px solid var(--line-on-ink); border-radius: 50%; background: none; color: var(--white); cursor: pointer; transition: background-color .3s, color .3s, opacity .3s; }
+  .deck-arrows button:hover:not(:disabled) { background: var(--white); color: var(--ink); }
+  .deck-arrows button:disabled { opacity: .3; }
+  .service-catalog svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .deck-arrows svg, .card-open svg, .fiche-close svg { width: 1.35rem; height: 1.35rem; }
+  .service-catalog button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  /* Mur courbe : la perspective est portée par la piste ; le script place chaque carte sur
+     l'arc (--ax, --az, --ar) et l'incline sous la souris (--rx, --ry, --lift). */
+  .deck { --edge: calc(max(0px, (100vw - var(--max)) / 2) + var(--gutter)); position: relative; display: flex; gap: 1.75rem; margin: -1rem 0 0; padding: 4.5rem var(--edge) 5.5rem; overflow-x: auto; overflow-y: hidden; perspective: 1500px; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: none; }
+  .deck::-webkit-scrollbar { display: none; }
+  .deck.is-dragging { scroll-snap-type: none; user-select: none; }
+  .card { position: relative; flex: 0 0 min(78vw, 22rem); display: flex; transform-style: preserve-3d; scroll-snap-align: start; scroll-margin-top: 14rem; cursor: pointer; }
+  /* Lumière au sol, sous la carte. */
+  .card::after { content: ''; position: absolute; inset: auto 4% -3.6rem; height: 2.6rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(100 212 209 / .38), transparent); pointer-events: none; }
+  .card-body { --focus: var(--brand); position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 31rem; padding: 1rem 1.75rem 1.75rem; border-radius: 10px; background: linear-gradient(160deg, var(--white) 55%, var(--paper-2)); color: var(--text); transform-style: preserve-3d; transform: translate3d(var(--ax, 0px), 0, var(--az, 0px)) rotateY(var(--ar, 0deg)) translateZ(var(--lift, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  /* Épaisseur : deux tranches derrière la face. */
+  .card-body::before, .card-body::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .card-body::before { background: #a9cfce; transform: translateZ(-11px); }
+  .card-body::after { background: var(--teal); transform: translateZ(-22px); }
+  .card-photo { position: relative; margin: 0 -.75rem 1.5rem; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 6px; background: var(--paper-2); box-shadow: 0 1.1rem 1.6rem -.9rem rgb(3 44 50 / .55); transform: translateZ(34px); }
+  .card-photo :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.1; translate: var(--px, 0) var(--py, 0); pointer-events: none; }
+  /* Reflet qui suit la souris. */
+  .card-photo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / .5), transparent 55%); opacity: var(--glare, 0); }
+  .card-body .card-family { transform: translateZ(18px); }
+  .card-family { color: var(--brand); font-size: .8125rem; line-height: 1.4; }
+  .card-title { transform: translateZ(28px); margin-top: .7rem; font-family: var(--font-display); font-size: clamp(1.45rem, 1.3rem + .6vw, 1.8rem); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+  .card-summary { transform: translateZ(14px); margin-top: .75rem; color: var(--muted); font-size: .9375rem; line-height: 1.6; }
+  .card-open { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 1.25rem 0 0; border: 0; background: none; color: var(--ink); font-size: .9375rem; font-weight: 600; cursor: pointer; transform: translateZ(30px); }
+  .service-catalog .card-open:focus-visible { outline: 0; }
+  .card-body:has(.card-open:focus-visible) { outline: 2px solid var(--highlight); outline-offset: 4px; }
+  .card-open svg { box-sizing: content-box; padding: .8rem; border-radius: 50%; background: var(--ink); color: var(--white); transition: background-color .4s, translate .5s var(--ease-out); }
+  @media (hover: hover) { .card:hover .card-open svg { background: var(--teal); translate: .2rem 0; } }
+  .deck-progress { height: 1px; margin-top: 1rem; background: var(--line-on-ink); }
+  .deck-progress span { display: block; width: calc(var(--w, 1) * 100%); height: 3px; translate: calc(var(--x, 0) * 100%) -1px; background: var(--highlight); }
+
+  .fiche { --focus: var(--brand); width: min(100vw, 42rem); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--white); color: var(--text); }
+  .fiche::backdrop { background: rgb(3 44 50 / .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .fiche-inner { position: relative; min-height: 100%; padding: clamp(1.5rem, 6vw, 4rem); }
+  .fiche-close { position: sticky; z-index: 2; top: 1.25rem; float: right; display: grid; place-items: center; width: 3rem; height: 3rem; margin: 0 0 1rem 1rem; border: 0; border-radius: 50%; background: var(--paper-2); color: var(--ink); transition: background-color .3s, color .3s; }
+  .fiche-close:hover { background: var(--ink); color: var(--white); }
+  .fiche-title { margin-top: 1.25rem; font-size: var(--step-3); line-height: 1.08; color: var(--ink); }
+  .fiche-summary { margin-top: 1.25rem; font-size: var(--step-1); line-height: 1.5; color: var(--muted); }
+  .fiche h4 { margin: 2.5rem 0 .75rem; font-family: var(--font-display); font-size: 1rem; font-weight: 600; color: var(--ink); }
+  .fiche-items { margin: 0; padding: 0; list-style: none; }
+  .fiche-items li { padding-block: .9rem; border-top: 1px solid var(--line); line-height: 1.55; }
+  .fiche-items li:last-child { border-bottom: 1px solid var(--line); }
+  .fiche-text { color: var(--muted); font-size: .9375rem; line-height: 1.6; }
+  .lot-photo-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 2.5rem; }
+  .lot-photo-gallery > :global(:first-child) { grid-column: 1 / -1; }
+  /* Le panneau passe au-dessus du curseur personnalisé : on y rend le curseur normal. */
+  :global(.has-cursor) .fiche { cursor: auto; }
+  :global(.has-cursor) .fiche :global(:is(a, button)) { cursor: pointer; }
+  /* Sans JavaScript, les fiches se lisent à la suite des cartes. */
+  :global(html:not(.js)) .fiche { display: block; position: static; width: auto; height: auto; }
+  :global(html:not(.js)) :is(.card-open, .fiche-close) { display: none; }
+
+  @media (min-width: 64rem) { .deck-arrows { display: flex; } }
+  @media (max-width: 40rem) { .deck { gap: 1.25rem; scroll-snap-type: x mandatory; } .card { scroll-snap-align: center; } .card-body { min-height: 28rem; padding: .85rem 1.4rem 1.4rem; } .card-photo { margin: 0 -.55rem 1.25rem; } }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .deck:not(.is-in) .card-body { opacity: 0; }
+    .deck.is-in .card-body { animation: card-in 1.1s var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 5) * 90ms); }
+    .fiche[open] { animation: fiche-in .6s var(--ease-out); }
+    .fiche[open]::backdrop { animation: fade-in .4s; }
+  }
+  @media (prefers-reduced-motion: reduce) { .deck { perspective: none; } .card-open svg { transition: none; } }
+  @keyframes card-in { from { opacity: 0; translate: 6rem 0 -34rem; rotate: y -65deg; } }
+  @keyframes fiche-in { from { transform: translateX(100%); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  .catalog-source { padding-top: 1.5rem; margin-top: 2rem; color: var(--muted-on-ink); font-size: .75rem; max-width: 90ch; }
+  .service-story { background: var(--white); scroll-margin-top: 1rem; }
+  .service-story-grid { display: grid; gap: 1.5rem; }
+  .story-item { min-width: 0; }
+  .story-source { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; max-width: 85ch; }
+  .service-process :global(.section-title) { max-width: 24ch; }
+  .service-phases { display: grid; gap: 1.5rem; }
+  .service-phases li { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  .phase-number { display: block; font-family: var(--font-mono); font-size: 1.5rem; color: var(--brand); margin-bottom: 1.25rem; }
+  .service-phases h3 { font-family: var(--font-display); font-size: 1rem; line-height: 1.3; margin-bottom: .75rem; }
+  .service-phases p { color: var(--muted); font-size: .8125rem; }
+  .service-scope { background: var(--white); border-top: 1px solid var(--line); }
+  .scope-layout { display: grid; gap: 1.5rem; align-items: start; }
+  .scope-layout :global(.section-title) { max-width: 16ch; }
+  .scope-layout :global(.section-head) { margin-bottom: 0; }
+  .scope-items { display: grid; gap: 1.5rem; }
+  .scope-item { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .scope-item > .label { color: var(--brand); font-size: .5625rem; margin-bottom: .5rem; }
+  .scope-item h3 { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.3; margin-bottom: .65rem; }
+  .scope-item > p:last-child { font-size: .875rem; color: var(--muted); }
+  @media (min-width: 40rem) {
+    .service-story-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .service-phases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .scope-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64rem) {
+    .service-story-grid { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1.75rem; }
+    .story-main { grid-column: span 2; grid-row: span 2; }
+    .story-wide { grid-column: span 2; }
+    .scope-layout { grid-template-columns: .85fr 1.3fr; gap: 4rem; }
+    .scope-layout :global(.section-head) { position: sticky; top: calc(var(--header-h) + 1rem); }
+  }
+  @media (min-width: 70rem) {
+    .service-hero-grid { grid-template-columns: 1.1fr .9fr; gap: clamp(2rem, 4vw, 5rem); }
+    .service-hero-photo { align-self: center; }
+    .service-phases { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  .delivered { margin-top: var(--space-l); padding-top: var(--space-m); border-top: 1px solid var(--line); }
+  .delivered-title { color: var(--brand); font-size: .625rem; margin-bottom: 1rem; }
+  .delivered-strip { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: .75rem; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  .delivered-strip li { flex: 0 0 11rem; scroll-snap-align: start; }
+  .delivered-strip a { display: grid; gap: .35rem; text-decoration: none; }
+  .delivered-img { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--ink); }
+  .delivered-img :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+  .delivered-strip a:hover .delivered-img :global(img) { transform: scale(1.07); }
+  .delivered-name { font-weight: 600; line-height: 1.25; font-size: .9375rem; }
+  .delivered-strip a:hover .delivered-name { color: var(--brand); }
+  .delivered-strip .label { color: var(--muted); font-size: .5625rem; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-service-page]').forEach(root => {
+    const deck = root.querySelector<HTMLElement>('[data-deck]')!;
+    const bar = root.querySelector<HTMLElement>('[data-deck-bar]')!;
+    const progress = root.querySelector<HTMLElement>('[data-deck-progress]')!;
+    const prev = bar.querySelector<HTMLButtonElement>('[data-deck-prev]')!;
+    const next = bar.querySelector<HTMLButtonElement>('[data-deck-next]')!;
+    const cards = [...deck.querySelectorAll<HTMLElement>('[data-service-lot]')];
+    const filters = [...bar.querySelectorAll<HTMLButtonElement>('[data-service-filter]')];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    /* Relief : chaque carte est posée sur un cylindre centré sur l'écran */
+    const body = (card: HTMLElement) => card.firstElementChild as HTMLElement;
+    const curve = (shown: HTMLElement[]) => {
+      if (reduced.matches) return;
+      const half = deck.clientWidth / 2;
+      const radius = Math.max(half * 2.4, 620);
+      shown.forEach(card => {
+        const x = card.offsetLeft + card.offsetWidth / 2 - deck.scrollLeft - half;
+        if (Math.abs(x) > half + card.offsetWidth * 1.5) return;
+        const angle = x / radius;
+        const { style } = body(card);
+        style.setProperty('--ax', `${(radius * Math.sin(angle) - x).toFixed(1)}px`);
+        style.setProperty('--az', `${(radius * (1 - Math.cos(angle))).toFixed(1)}px`);
+        style.setProperty('--ar', `${(-angle * 180 / Math.PI).toFixed(2)}deg`);
+      });
+    };
+    // Inclinaison sous la souris, avec un léger retard pour donner du poids à la carte.
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) cards.forEach(card => {
+      const el = body(card);
+      const now = { x: 0, y: 0, on: 0 };
+      const goal = { x: 0, y: 0, on: 0 };
+      let frame = 0;
+      const tick = () => {
+        let moving = false;
+        (['x', 'y', 'on'] as const).forEach(key => {
+          const gap = goal[key] - now[key];
+          if (Math.abs(gap) > .002) { now[key] += gap * .13; moving = true; } else now[key] = goal[key];
+        });
+        const set = (name: string, value: string) => el.style.setProperty(name, value);
+        set('--ry', `${(now.x * 20).toFixed(2)}deg`);
+        set('--rx', `${(-now.y * 14).toFixed(2)}deg`);
+        set('--lift', `${(now.on * 60).toFixed(1)}px`);
+        set('--px', `${(-now.x * 4).toFixed(2)}%`);
+        set('--py', `${(-now.y * 4).toFixed(2)}%`);
+        set('--gx', `${(50 + now.x * 45).toFixed(1)}%`);
+        set('--gy', `${(50 + now.y * 45).toFixed(1)}%`);
+        set('--glare', (now.on * .75).toFixed(2));
+        frame = moving ? requestAnimationFrame(tick) : 0;
+      };
+      const start = () => { if (!frame) frame = requestAnimationFrame(tick); };
+      card.addEventListener('pointermove', event => {
+        if (reduced.matches || pressed) return;
+        // Mesuré sur l'emplacement fixe de la carte, pas sur la carte inclinée : pas de tremblement.
+        const box = card.getBoundingClientRect();
+        const clamp = (v: number) => Math.max(-1, Math.min(1, v * 2 - 1));
+        goal.x = clamp((event.clientX - box.left) / box.width);
+        goal.y = clamp((event.clientY - box.top) / box.height);
+        goal.on = 1;
+        start();
+      });
+      card.addEventListener('pointerleave', () => { goal.x = goal.y = goal.on = 0; start(); });
+    });
+
+    /* Défilement : flèches, barre de progression, glisser à la souris */
+    const update = () => {
+      // Les cartes en relief débordent un peu : on mesure la piste sans elles.
+      const shown = cards.filter(c => !c.hidden);
+      const last = shown[shown.length - 1];
+      const edge = parseFloat(getComputedStyle(deck).paddingRight);
+      const max = Math.max(0, last.offsetLeft + last.offsetWidth + edge - deck.clientWidth);
+      const width = Math.min(1, deck.clientWidth / (max + deck.clientWidth));
+      progress.style.setProperty('--w', String(width));
+      progress.style.setProperty('--x', String(max > 0 ? Math.min(1, deck.scrollLeft / max) * (1 / width - 1) : 0));
+      prev.disabled = deck.scrollLeft < 4;
+      next.disabled = deck.scrollLeft > max - 4;
+      curve(shown);
+    };
+    const step = (direction: number) => {
+      const card = cards.find(c => !c.hidden)!;
+      const size = card.offsetWidth + parseFloat(getComputedStyle(deck).columnGap);
+      const count = Math.max(1, Math.floor(deck.clientWidth / size) - 1);
+      deck.scrollBy({ left: direction * count * size, behavior: reduced.matches ? 'instant' : 'smooth' });
+    };
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    deck.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+
+    let startX = 0, startLeft = 0, pressed = false, dragged = false;
+    deck.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      pressed = true; dragged = false; startX = event.clientX; startLeft = deck.scrollLeft;
+    });
+    window.addEventListener('pointermove', event => {
+      if (!pressed) return;
+      const delta = event.clientX - startX;
+      if (!dragged && Math.abs(delta) < 6) return;
+      dragged = true;
+      deck.classList.add('is-dragging');
+      deck.scrollTo({ left: startLeft - delta, behavior: 'instant' });
+    });
+    const release = () => { pressed = false; deck.classList.remove('is-dragging'); };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    // Un glissement ne doit pas ouvrir la carte sur laquelle il se termine.
+    deck.addEventListener('click', event => {
+      if (dragged && event.detail > 0) { event.preventDefault(); event.stopPropagation(); }
+      dragged = false;
+    }, true);
+
+    /* Filtre par métier */
+    const filter = (family: string) => {
+      filters.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.serviceFilter === family)));
+      let i = 0;
+      cards.forEach(card => {
+        card.hidden = family !== 'all' && card.dataset.serviceGroup !== family;
+        if (!card.hidden) card.style.setProperty('--i', String(i++));
+      });
+      deck.scrollTo({ left: 0, behavior: 'instant' });
+      update();
+    };
+    filters.forEach(button => button.addEventListener('click', () => {
+      deck.classList.remove('is-in');
+      filter(button.dataset.serviceFilter!);
+      void deck.offsetWidth; // relance l'entrée des cartes
+      deck.classList.add('is-in');
+    }));
+
+    /* Fiches en panneau */
+    const openFiche = (id: string) => {
+      const fiche = document.getElementById(id);
+      if (!(fiche instanceof HTMLDialogElement) || fiche.open) return;
+      fiche.showModal();
+      fiche.scrollTop = 0;
+      document.documentElement.style.overflow = 'hidden';
+    };
+    // Toute la carte est cliquable ; le bouton sert aussi au clavier.
+    cards.forEach(card => card.addEventListener('click', () => openFiche(card.id.replace('lot-', 'fiche-'))));
+    root.querySelectorAll<HTMLDialogElement>('dialog.fiche').forEach(fiche => {
+      fiche.addEventListener('click', event => {
+        const el = event.target as Element;
+        if (el === fiche || el.closest('[data-fiche-close]')) fiche.close();
+      });
+      // Échap ferme d'abord la photo agrandie, puis la fiche.
+      fiche.addEventListener('cancel', event => { if (document.body.classList.contains('gallery-is-open')) event.preventDefault(); });
+      fiche.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
+    });
+    // Depuis le plan : la fiche s'ouvre sur place.
+    root.querySelectorAll<HTMLAnchorElement>('[data-service-lot-link]').forEach(link => link.addEventListener('click', event => {
+      event.preventDefault();
+      openFiche(link.hash.replace('#lot-', 'fiche-'));
+    }));
+    // Lien direct vers une prestation (#lot-10).
+    const revealHash = () => {
+      const card = cards.find(c => `#${c.id}` === window.location.hash);
+      if (!card) return;
+      filter('all');
+      card.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'start' });
+      openFiche(card.id.replace('lot-', 'fiche-'));
+    };
+
+    bar.hidden = false;
+    filter('all');
+    new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      deck.classList.add('is-in');
+      observer.disconnect();
+    }, { threshold: .15 }).observe(deck);
+    window.addEventListener('hashchange', revealHash);
+    revealHash();
+  });
+</script>

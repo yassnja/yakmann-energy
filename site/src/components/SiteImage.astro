@@ -1,0 +1,14 @@
+---
+import { Image } from 'astro:assets';
+import type { ComponentProps } from 'astro/types';
+import { enhancedPhotoFor } from '../data/enhanced-radiology';
+
+type Props = ComponentProps<typeof Image>;
+const { src, widths, width, height, quality, format, densities, ...attributes } = Astro.props;
+const enhanced = typeof src === 'object' && src !== null && 'src' in src ? enhancedPhotoFor(src) : undefined;
+const preferredWidth = typeof width === 'number' ? width : 960;
+const fallback = enhanced?.variants.find(image => image.width >= preferredWidth) ?? enhanced?.variants.at(-1);
+---
+{enhanced && fallback ? (
+  <img {...attributes} src={fallback.src} srcset={enhanced.variants.map(image => `${image.src} ${image.width}w`).join(', ')} sizes={attributes.sizes ?? (width ? `${width}px` : '100vw')} width={enhanced.image.width} height={enhanced.image.height} loading={attributes.loading ?? 'lazy'} decoding={attributes.decoding ?? 'async'} />
+) : <Image {...Astro.props} />}

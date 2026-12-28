@@ -4,26 +4,26 @@
 @import '@fontsource/ibm-plex-mono/500.css';
 
 /* ------------------------------------------------------------------
-   Design tokens — nouveau logo Yakmann Energy fourni par l’entreprise.
-   Marine #092b5b échantillonné dans le logo ; déclinaisons bleu-gris.
+   Design tokens — identité Medico Solution Invest fournie par l’entreprise.
+   Turquoise et bleu canard du logo ; tons foncés pour le contraste du texte.
 ------------------------------------------------------------------- */
 :root {
-  --brand: #092b5b;
-  --ink: #071d3b;
-  --ink-rgb: 7 29 59;
-  --ink-2: #102f55;
-  --ink-deep: #05162e;
-  --navy: #173c6a;
-  --accent: #41658a;
-  --accent-rgb: 65 101 138;
-  --accent-soft: #dce5ef;
-  --highlight: #b7c9df;
-  --paper: #f5f7fa;
-  --paper-2: #e7edf4;
+  --brand: #076574;
+  --ink: #063a40;
+  --ink-rgb: 6 58 64;
+  --ink-2: #094c54;
+  --ink-deep: #032c32;
+  --teal: #0f8892;
+  --accent: #12a4ad;
+  --accent-rgb: 18 164 173;
+  --accent-soft: #ddf1f0;
+  --highlight: #64d4d1;
+  --paper: #f3faf9;
+  --paper-2: #e4f2f0;
   --white: #ffffff;
-  --text: #102a49;
-  --muted: #526780;
-  --muted-on-ink: #b3c3d6;
+  --text: #153f43;
+  --muted: #4c6d70;
+  --muted-on-ink: #b3d5d4;
   --line: rgb(var(--ink-rgb) / 0.14);
   --line-on-ink: rgb(255 255 255 / 0.16);
   --focus: var(--brand);
@@ -63,7 +63,7 @@
 
 .on-ink {
   --accent: var(--highlight);
-  --accent-rgb: 183 201 223;
+  --accent-rgb: 100 212 209;
   --focus: var(--highlight);
 }
 

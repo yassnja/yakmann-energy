@@ -1,0 +1,252 @@
+---
+// Accueil, entrée dédiée aux radiologues : une galerie d'écrans en arc autour du
+// visiteur. L'écran de face joue l'extrait filmé à Castilla ; on tourne à la souris,
+// au doigt, aux flèches ou en choisissant un écran voisin. Sans JavaScript, les
+// écrans forment une simple rangée défilante.
+import { projects } from '../data/projects';
+import { tourClips } from '../data/project-videos';
+
+const centre = projects.find((p) => p.slug === 'castilla')!;
+---
+<section class="rad" id="radiologues" aria-labelledby="rad-title" data-gallery3d>
+  <div class="container rad-head">
+    <h2 id="rad-title"><span class="rad-ask">Vous préparez votre centre d’imagerie&nbsp;?</span> <span class="rad-claim display">Visitez-le avant de&nbsp;le&nbsp;construire.</span></h2>
+  </div>
+
+  <div class="arc" data-arc>
+    <ul class="ring" role="list" data-ring>
+      {tourClips.map((c, i) => (
+        <li class="panel" data-panel>
+          <button type="button" class="screen" aria-label={`Voir l’espace ${c.label}`} aria-current={i === 0 ? 'true' : undefined} data-label={c.label} data-text={c.text}>
+            <video src={c.src} poster={c.poster} muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="container rad-foot">
+    <div class="now">
+      <button type="button" class="nav" data-turn="-1" aria-label="Espace précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg></button>
+      <div class="now-text">
+        <p class="now-name display" data-name>{tourClips[0].label}</p>
+        <p class="now-works" data-works>{tourClips[0].text}</p>
+      </div>
+      <button type="button" class="nav" data-turn="1" aria-label="Espace suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button>
+    </div>
+    <div class="rad-actions">
+      <a class="btn" href="/etablissements/radiologie#plan-du-centre" data-magnetic="0.25">Voir les prestations salle par salle<span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost" href="/etablissements/radiologie#contact">Demander un devis</a>
+    </div>
+    <p class="credit">
+      <a href={`/realisations/${centre.slug}/`}>Filmé au {centre.name}, {centre.location}</a>
+      <button type="button" class="pause" data-pause hidden>Mettre en pause</button>
+    </p>
+  </div>
+</section>
+
+<style>
+  .rad { --w: min(52vw, 62rem, 92vh); padding-block: var(--space-2xl) var(--space-xl); overflow: clip; color: var(--ink);
+    background: linear-gradient(to bottom, var(--white) 0 45%, var(--paper-2) 78%, var(--white)); }
+  .rad-head { text-align: center; }
+  .rad-ask { display: block; margin-bottom: .75rem; color: var(--muted); font-size: var(--step-2); font-weight: 400; line-height: 1.25; }
+  .rad-claim { display: block; font-size: var(--step-4); line-height: 1.05; }
+
+  /* Sans JavaScript : une rangée qui défile. */
+  .arc { margin-top: var(--space-l); overflow-x: auto; }
+  .ring { display: flex; gap: 1rem; padding-inline: var(--gutter); }
+  .panel { flex: 0 0 var(--w); }
+  .screen { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: .75rem; overflow: hidden; background: var(--ink-deep); cursor: pointer; }
+  .screen video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .screen:focus-visible, .nav:focus-visible, .pause:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+
+  /* L'arc : le visiteur est au centre du cercle, les écrans tournent autour de lui. */
+  :global(.js) .arc { overflow: visible; height: calc(var(--w) * 9 / 16); perspective: calc(var(--w) * 1.7); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+  :global(.js) .arc.is-dragging, :global(.js) .arc.is-dragging .screen { cursor: grabbing; }
+  :global(.js) .ring { --r: calc(var(--w) * 1.53); position: relative; display: block; height: 100%; padding: 0; transform-style: preserve-3d; transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); }
+  :global(.js) .panel { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); transform-style: preserve-3d;
+    transform: translateZ(var(--r)) rotateY(calc(var(--d, 0) * -39deg)) translateZ(calc(var(--r) * -1)); }
+  :global(.js) .panel.is-far { visibility: hidden; }
+  :global(.js) .screen { position: relative; -webkit-box-reflect: below .6rem linear-gradient(transparent 86%, rgb(0 0 0 / .24)); }
+  .screen::after { content: ''; position: absolute; inset: 0; background: var(--white); opacity: calc(min(1, var(--ad, 0)) * .38); }
+
+  .rad-foot { display: grid; justify-items: center; margin-top: 5rem; text-align: center; }
+  .now { display: grid; grid-template-columns: auto minmax(0, 27rem) auto; gap: var(--space-m); align-items: center; }
+  .now-name { font-size: var(--step-3); line-height: 1.1; }
+  .now-works { min-height: 3em; margin-top: .5rem; color: var(--muted); line-height: 1.5; }
+  .nav { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; padding: 0; border: 1px solid rgb(var(--ink-rgb) / .25); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background-color .25s, color .25s; }
+  .nav:hover { background: var(--ink); color: var(--white); }
+  .nav svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .rad-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: var(--space-m); }
+  .credit { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 1.5rem; margin-top: var(--space-s); color: var(--muted); font-size: .8125rem; }
+  .credit a, .pause { padding: .75rem 0; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .3); text-underline-offset: .25em; }
+  .pause { border: 0; background: none; cursor: pointer; }
+  .pause[hidden] { display: none; }
+  .credit a:hover, .pause:hover { color: var(--brand); }
+
+  @media (max-width: 48rem) {
+    .rad { --w: 76vw; }
+    .screen { aspect-ratio: 4 / 5; }
+    :global(.js) .arc { height: calc(var(--w) * 5 / 4); }
+    .now { gap: var(--space-xs); }
+    .nav { width: 2.75rem; height: 2.75rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .now-text.is-new > * { animation: now-in .6s var(--ease-out) both; }
+    .now-text.is-new > :last-child { animation-delay: .07s; }
+    @keyframes now-in { from { opacity: 0; transform: translateY(.6rem); } }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery3d]').forEach((section) => {
+    const arc = section.querySelector<HTMLElement>('[data-arc]')!;
+    const ring = section.querySelector<HTMLElement>('[data-ring]')!;
+    const panels = [...section.querySelectorAll<HTMLElement>('[data-panel]')];
+    const screens = panels.map((p) => p.querySelector<HTMLButtonElement>('button')!);
+    const videos = panels.map((p) => p.querySelector('video')!);
+    const nameEl = section.querySelector<HTMLElement>('[data-name]')!;
+    const worksEl = section.querySelector<HTMLElement>('[data-works]')!;
+    const pauseBtn = section.querySelector<HTMLButtonElement>('[data-pause]')!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const n = panels.length;
+    const STAY = 4600; // durée minimale face à un écran
+
+    let pos = 0;      // position dans la galerie, en écrans (continue, sans fin)
+    let target = 0;
+    let active = 0;
+    let frame = 0;
+    let last = 0;
+    let timer = 0;
+    let since = 0;
+    let visible = false;
+    let paused = reduced;
+    let dragging = false;
+    const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    const mod = (i: number) => ((i % n) + n) % n;
+    const place = () => {
+      panels.forEach((p, i) => {
+        const d = mod(i - pos + n / 2) - n / 2; // écart signé le plus court
+        p.style.setProperty('--d', d.toFixed(4));
+        p.style.setProperty('--ad', Math.abs(d).toFixed(3));
+        p.classList.toggle('is-far', Math.abs(d) > 1.75);
+        // Un écran masqué ne doit pas recevoir le focus.
+        screens[i].tabIndex = Math.abs(d) < 1.5 ? 0 : -1;
+      });
+      ring.style.setProperty('--tx', `${tilt.x.toFixed(3)}deg`);
+      ring.style.setProperty('--ty', `${tilt.y.toFixed(3)}deg`);
+    };
+
+    const next = () => { if (!paused && visible && !dragging) turn(Math.round(target) + 1); };
+    const plan = (ms: number) => { clearTimeout(timer); if (!paused && visible) timer = window.setTimeout(next, ms); };
+    const playActive = () => {
+      videos.forEach((v, i) => { if (i !== active) v.pause(); });
+      if (paused || !visible) return;
+      const v = videos[active];
+      v.playbackRate = 0.8;
+      if (!v.ended) v.play().catch(() => {});
+      plan(12000); // filet de sécurité si la vidéo ne se charge pas
+      if (v.ended) plan(900);
+    };
+    videos.forEach((v, i) => v.addEventListener('ended', () => {
+      if (i === active) plan(Math.max(900, STAY - (performance.now() - since)));
+    }));
+
+    const activate = (i: number) => {
+      if (i === active) return;
+      active = i;
+      since = performance.now();
+      screens.forEach((s, k) => (k === i ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current')));
+      nameEl.textContent = screens[i].dataset.label!;
+      worksEl.textContent = screens[i].dataset.text!;
+      const box = nameEl.parentElement!;
+      box.classList.remove('is-new'); void box.offsetWidth; box.classList.add('is-new');
+      videos[i].currentTime = 0;
+      videos[mod(i + 1)].preload = 'auto';
+      playActive();
+    };
+
+    const step = (now: number) => {
+      frame = 0;
+      const dt = Math.min(50, now - last);
+      last = now;
+      const k = 1 - Math.exp(-dt / (dragging ? 60 : 210));
+      pos += (target - pos) * k;
+      tilt.x += (tilt.tx - tilt.x) * k; tilt.y += (tilt.ty - tilt.y) * k;
+      const still = Math.abs(target - pos) < 0.0008 && Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) < 0.01;
+      if (still) pos = target;
+      place();
+      if (!dragging) activate(mod(Math.round(pos)));
+      if (!still) wake();
+    };
+    const wake = () => { if (!frame) { if (performance.now() - last > 100) last = performance.now(); frame = requestAnimationFrame(step); } };
+    const turn = (to: number) => {
+      clearTimeout(timer);
+      target = to;
+      if (reduced) { pos = to; place(); activate(mod(to)); return; }
+      wake();
+    };
+
+    section.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((b) => b.addEventListener('click', () => turn(Math.round(target) + Number(b.dataset.turn))));
+
+    /* Glisser pour tourner */
+    let startX = 0, startPos = 0, moved = false, down = -1, lastX = 0, lastT = 0, speed = 0;
+    arc.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      down = e.pointerId; startX = lastX = e.clientX; startPos = target; lastT = e.timeStamp; moved = false; speed = 0;
+    });
+    arc.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !reduced && down === -1) {
+        const r = arc.getBoundingClientRect();
+        tilt.ty = ((e.clientX - r.left) / r.width - 0.5) * -5;
+        tilt.tx = ((e.clientY - r.top) / r.height - 0.5) * 2.5;
+        wake();
+      }
+      if (e.pointerId !== down) return;
+      if (!moved && Math.abs(e.clientX - startX) > 6) { moved = true; dragging = true; clearTimeout(timer); arc.setPointerCapture(down); arc.classList.add('is-dragging'); }
+      if (!moved) return;
+      const w = panels[0].offsetWidth;
+      speed = (e.clientX - lastX) / Math.max(1, e.timeStamp - lastT) / w;
+      lastX = e.clientX; lastT = e.timeStamp;
+      target = startPos - (e.clientX - startX) / w;
+      wake();
+    });
+    const release = (e: PointerEvent) => {
+      if (e.pointerId !== down) return;
+      down = -1;
+      if (!moved) return;
+      dragging = false;
+      arc.classList.remove('is-dragging');
+      const goal = Math.round(target - speed * 260);
+      turn(Math.max(Math.round(startPos) - 2, Math.min(Math.round(startPos) + 2, goal)));
+      playActive();
+    };
+    arc.addEventListener('pointerup', release);
+    arc.addEventListener('pointercancel', release);
+    arc.addEventListener('pointerleave', () => { tilt.tx = tilt.ty = 0; wake(); });
+    // Le clic qui termine un glissé ne choisit pas d'écran.
+    arc.addEventListener('click', (e) => { if (moved && e.detail > 0) { e.stopPropagation(); e.preventDefault(); } moved = false; }, true);
+
+    screens.forEach((s, i) => s.addEventListener('click', () => {
+      const d = Math.round(mod(i - target + n / 2) - n / 2);
+      if (d !== 0) turn(Math.round(target) + d);
+      else if (!reduced) setPaused(!paused);
+    }));
+
+    const setPaused = (on: boolean) => {
+      paused = on;
+      pauseBtn.textContent = on ? 'Reprendre la visite' : 'Mettre en pause';
+      if (on) { clearTimeout(timer); videos.forEach((v) => v.pause()); } else playActive();
+    };
+    pauseBtn.hidden = reduced;
+    pauseBtn.addEventListener('click', () => setPaused(!paused));
+
+    place();
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) { if (!since) since = performance.now(); if (!reduced) videos[mod(active + 1)].preload = 'auto'; playActive(); }
+      else { clearTimeout(timer); videos.forEach((v) => v.pause()); }
+    }, { threshold: 0.35 }).observe(arc);
+  });
+</script>

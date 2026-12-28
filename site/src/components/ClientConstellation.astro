@@ -1,0 +1,106 @@
+---
+// Accueil, références : la phrase au centre, les logos des clients en suspension autour,
+// à des profondeurs différentes. Un logo mène à sa réalisation quand elle est sur le site.
+import ClientLogo from './ClientLogo.astro';
+import { clients } from '../data/clients';
+import { projects } from '../data/projects';
+
+for (const c of clients) if (c.project && !projects.some((p) => p.slug === c.project)) throw new Error(`Réalisation inconnue pour ${c.name}`);
+
+// Deux rangées décalées au-dessus de la phrase, deux au-dessous, le reste de chaque côté.
+const n = clients.length;
+const sides = 2 + (n % 2);
+const perRow = Math.ceil((n - sides) / 4);
+const wobble = [0, 1.6, -1.2, 1, -1.8, .6, -.6];
+const place = (i: number) => {
+  if (i >= n - sides) { const k = i - (n - sides); return { x: k % 2 ? 93 : 7, y: k < 2 ? (k ? 52 : 48) : 60 }; }
+  const row = Math.floor(i / perRow), col = i % perRow;
+  const start = row % 2 ? 11 : 7.5;
+  return { x: start + col * (81.5 / (perRow - 1)), y: [7, 26, 74, 93][row] + wobble[(i * 3) % 7] };
+};
+const depths = [1, .45, .8, .3, .65];
+const spots = clients.map((c, i) => ({ c, ...place(i), z: depths[i % 5] }));
+---
+<div class="sky" data-sky>
+  <h2 class="display title" id="references-title">Hôpitaux, cliniques, centres de&nbsp;radiologie&nbsp;: ils nous font&nbsp;confiance.</h2>
+  <ul role="list" class="logos">
+    {spots.map(({ c, x, y, z }, i) => {
+      const Tag = c.project ? 'a' : 'span';
+      return (
+        <li class="spot" style={`--x:${x.toFixed(2)};--y:${y.toFixed(2)};--z:${z};--w:${Math.round((c.height * c.logo.width) / c.logo.height)}px;--i:${i}`}>
+          <span class="depth">
+            <Tag class="logo" {...(c.project ? { href: `/realisations/${c.project}/` } : {})}>
+              <ClientLogo src={c.logo} alt={c.name} height={c.height} class="logo-img" />
+              {c.project && <span class="hint">Voir la réalisation</span>}
+            </Tag>
+          </span>
+        </li>
+      );
+    })}
+  </ul>
+</div>
+
+<style>
+  .sky { margin-bottom: var(--space-2xl); }
+  .title { max-width: 13em; margin-inline: auto; font-size: var(--step-4); line-height: 1.05; text-align: center; text-wrap: balance; }
+  .logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.25rem 0; margin-top: var(--space-l); }
+  .spot { display: grid; place-items: center; width: 33.33%; min-height: 3.5rem; }
+  .depth { display: block; }
+  .logo { position: relative; display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; color: var(--brand); text-decoration: none; }
+  .logo :global(.logo-img) { display: block; width: min(var(--w) * .85, 6.25rem, 27vw); height: auto; border-radius: .3rem; transition: transform .6s var(--ease-out); }
+  .hint { position: absolute; top: 100%; left: 50%; padding-top: .35rem; font-size: .8125rem; font-weight: 500; white-space: nowrap; opacity: 0; transform: translate(-50%, -.35rem); transition: opacity .3s, transform .5s var(--ease-out); pointer-events: none; }
+  .logo:focus-visible { outline: 2px solid var(--brand); outline-offset: 8px; border-radius: .25rem; }
+  .logo:focus-visible .hint { opacity: 1; transform: translate(-50%, 0); }
+  .spot { transition: opacity .5s ease; }
+
+  @media (min-width: 62rem) {
+    .sky { position: relative; display: grid; place-items: center; height: clamp(42rem, 86vh, 50rem); }
+    .title { max-width: 12.5em; }
+    .logos { position: absolute; inset: 0; display: block; margin: 0; pointer-events: none; }
+    .spot { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: max-content; min-height: 0; translate: -50% -50%; }
+    .depth { transform: translate(calc(var(--mx, 0) * var(--z) * -34px), calc(var(--my, 0) * var(--z) * -24px)); }
+    .logo { pointer-events: auto; width: max-content; padding: .75rem; }
+    /* Les logos les plus proches sont un peu plus grands. */
+    .logo :global(.logo-img) { width: min(var(--w) * (.9 + var(--z) * .3), 12rem, 13vw); }
+  }
+  @media (min-width: 62rem) and (max-width: 80rem) { .title { font-size: calc(var(--step-4) * .9); } }
+  @media (hover: hover) {
+    .logos:has(.logo:hover) .spot:not(:hover) { opacity: .22; }
+    .logo:hover :global(.logo-img) { transform: scale(1.14); }
+    .logo:hover .hint { opacity: 1; transform: translate(-50%, 0); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .logo { animation: drift calc(7s + var(--z) * 5s) ease-in-out calc(var(--i) * -1.7s) infinite alternate; }
+    .logo:is(:hover, :focus-visible) { animation-play-state: paused; }
+    .sky:not(.is-near) .logo { animation-play-state: paused; }
+    @keyframes drift { from { translate: 0 -6px; } to { translate: 0 6px; } }
+    /* À l'arrivée, les logos s'écartent de la phrase. */
+    :global(.js) .sky:not(.is-in) .spot { opacity: 0; }
+    :global(.js) .sky.is-in .spot { animation: spread 1.5s var(--ease-out) calc(var(--i) * 28ms) backwards; }
+    @keyframes spread { from { opacity: 0; transform: translateY(1.5rem) scale(.8); } }
+    @media (min-width: 62rem) {
+      @keyframes spread { from { opacity: 0; transform: translate(calc((50 - var(--x)) * .45vw), calc((50 - var(--y)) * .3vh)) scale(.5); } }
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sky]').forEach((sky) => {
+    new IntersectionObserver(([entry]) => {
+      sky.classList.toggle('is-near', entry.isIntersecting);
+      if (entry.isIntersecting) sky.classList.add('is-in');
+    }, { rootMargin: '0px 0px -18% 0px' }).observe(sky);
+
+    // Le regard du visiteur déplace doucement les logos, les plus proches davantage.
+    if (!window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+    let x = 0, y = 0, tx = 0, ty = 0, frame = 0;
+    const loop = () => {
+      x += (tx - x) * 0.06; y += (ty - y) * 0.06;
+      sky.style.setProperty('--mx', x.toFixed(4)); sky.style.setProperty('--my', y.toFixed(4));
+      frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(loop) : 0;
+    };
+    const aim = (nx: number, ny: number) => { tx = nx; ty = ny; if (!frame) frame = requestAnimationFrame(loop); };
+    sky.addEventListener('pointermove', (e) => { const r = sky.getBoundingClientRect(); aim(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1); });
+    sky.addEventListener('pointerleave', () => aim(0, 0));
+  });
+</script>

@@ -1,0 +1,392 @@
+{
+  "source": {
+    "title": "YAKMANN ENERGY presentation.pdf",
+    "pageCount": 64,
+    "sha256": "73bc1733900a3e28cbad05781255ac1d420a81960d1b0dc676c0640ee608b06a"
+  },
+  "photos": [
+    {
+      "id": "littoral-reception",
+      "file": "littoral-reception.jpg",
+      "project": "Le Littoral",
+      "location": "Casablanca",
+      "caption": "Réception et cloisons vitrées",
+      "alt": "Banque d’accueil blanche, paroi vitrée et habillages du centre Le Littoral",
+      "lotIds": [
+        "13"
+      ],
+      "pdfPage": 44,
+      "resource": "Im3.jp2",
+      "width": 1440,
+      "height": 1556,
+      "sourceImageSha256": "f3fe4325e2f27a46aa1d347e76b1942c566f6abbe2b6957d7bd398e78b3b48b6",
+      "fileSha256": "b5977510d8020dedbdfd804227e3ca2f7bbaf4bcb3bd6e80ab1cd054bfb072fe"
+    },
+    {
+      "id": "littoral-attente",
+      "file": "littoral-attente.jpg",
+      "project": "Le Littoral",
+      "location": "Casablanca",
+      "caption": "Accueil et espace d’attente livrés",
+      "alt": "Espace d’attente du centre Le Littoral avec sièges, revêtements et éclairage",
+      "lotIds": [],
+      "pdfPage": 44,
+      "resource": "Im4.jp2",
+      "width": 2204,
+      "height": 1674,
+      "sourceImageSha256": "5dcf8b126b464b6d13019e31cf9f99fa9e8d41bf8e7ce300e51802fd59512ab2",
+      "fileSha256": "270c0e0d47671359d262967321e314573c3bc10c446dc9c8f8041079ea41c63f"
+    },
+    {
+      "id": "littoral-scanner",
+      "file": "littoral-scanner.jpg",
+      "project": "Le Littoral",
+      "location": "Casablanca",
+      "caption": "Salle d’imagerie aménagée",
+      "alt": "Salle d’imagerie du centre Le Littoral avec plafond lumineux et habillage mural",
+      "lotIds": [],
+      "pdfPage": 44,
+      "resource": "Im2.jp2",
+      "width": 1420,
+      "height": 885,
+      "sourceImageSha256": "147814e5f47e3f2d4cf313b0a40bfd6869a08f0993a46cae5d2b85fe0535012f",
+      "fileSha256": "c4a6e7e77ff5c14e8852ba86d36ed260b4cbcee341d4498beedd64f56272dcfd"
+    },
+    {
+      "id": "littoral-peinture",
+      "file": "littoral-peinture.jpg",
+      "project": "Le Littoral",
+      "location": "Casablanca",
+      "caption": "Travaux de peinture et finitions en cours",
+      "alt": "Intervenant et matériel de peinture dans les circulations du centre Le Littoral",
+      "lotIds": [
+        "09"
+      ],
+      "pdfPage": 42,
+      "resource": "Im3.jp2",
+      "width": 800,
+      "height": 1766,
+      "sourceImageSha256": "2f6ed510f69b0573f3269c2722bd28d43555e25734243160e18a6f2915f859d8",
+      "fileSha256": "94879372f78aac3972e3b557cfb8bc302d3d0c498e6e240fc702b2338475ed3b"
+    },
+    {
+      "id": "littoral-plafond",
+      "file": "littoral-plafond.jpg",
+      "project": "Le Littoral",
+      "location": "Casablanca",
+      "caption": "Intervention sur le plafond d’une salle",
+      "alt": "Intervenant sur escabeau travaillant au plafond d’une salle du centre Le Littoral",
+      "lotIds": [
+        "06"
+      ],
+      "pdfPage": 43,
+      "resource": "Im5.jp2",
+      "width": 460,
+      "height": 785,
+      "sourceImageSha256": "d593335d2823f89849ccf365786c09aa4cd284accd976bd056520574d19e40f3",
+      "fileSha256": "02d67292d7081744dab809f1bdc0482913b26718c556d9f60a86f8a8f253efe1"
+    },
+    {
+      "id": "littoral-chantier",
+      "file": "littoral-chantier.jpg",
+      "project": "Le Littoral",
+      "location": "Casablanca",
+      "caption": "Préparation des espaces sur chantier",
+      "alt": "Équipe et matériaux dans une circulation en cours d’aménagement au centre Le Littoral",
+      "lotIds": [
+        "11"
+      ],
+      "pdfPage": 43,
+      "resource": "Im8.jp2",
+      "width": 766,
+      "height": 1834,
+      "sourceImageSha256": "2272fa8b0f8cb3370e74867a1c9f44df63d4157d250bad59b3dbb9fdd7581877",
+      "fileSha256": "c36caa960ae85f8fce773f33956ae41973a3a628c07c9c0e440143b505da8775"
+    },
+    {
+      "id": "lumieres-plombage-panorama",
+      "file": "lumieres-plombage-panorama.jpg",
+      "project": "Les Lumières",
+      "location": "Casablanca",
+      "caption": "Plombage des parois en cours",
+      "alt": "Parois recouvertes de feuilles de plomb, montants et baie de commande au centre Les Lumières",
+      "lotIds": [
+        "10"
+      ],
+      "pdfPage": 41,
+      "resource": "Im4.jp2",
+      "width": 1706,
+      "height": 890,
+      "sourceImageSha256": "1436e339a75f6b5512ca133c03caa6b09cd944655169688702bff822696e54c9",
+      "fileSha256": "fd890c352b88b8eae12e287a0b2cbfd7ffc42cef8bebef4bd796b08f2509d1a7"
+    },
+    {
+      "id": "lumieres-plombage-detail",
+      "file": "lumieres-plombage-detail.jpg",
+      "project": "Les Lumières",
+      "location": "Casablanca",
+      "caption": "Les parois avant leur habillage",
+      "alt": "Salle en chantier avec parois plombées et ossature de plafond au centre Les Lumières",
+      "lotIds": [
+        "10"
+      ],
+      "pdfPage": 41,
+      "resource": "Im5.jp2",
+      "width": 1410,
+      "height": 1772,
+      "sourceImageSha256": "b3628277cf909af44a776b373a4d0d83d295e57988ca30c10a22469009983788",
+      "fileSha256": "a2cb530bf5527880709bfb4dc2fa530044fc4e859a7ed79c555b319d88d74f1a"
+    },
+    {
+      "id": "al-quods-plombage",
+      "file": "al-quods-plombage.jpg",
+      "project": "Al Quods",
+      "location": "Casablanca",
+      "caption": "Protection des parois, avant les finitions",
+      "alt": "Détail d’une paroi en cours de plombage au centre de radiologie Al Quods",
+      "lotIds": [
+        "10"
+      ],
+      "pdfPage": 51,
+      "resource": "Im5.jp2",
+      "width": 864,
+      "height": 1678,
+      "sourceImageSha256": "b1d3a56d786ef6f09c0cdb49634bfaa4b827e3a7b9b5d6867ea62258c6e7cf7f",
+      "fileSha256": "bf09fae63c33a49ca3ea46b422da6fbeed87dd32ab86fcb99bdc1657e710f7df"
+    },
+    {
+      "id": "stendhal-menuiseries",
+      "file": "stendhal-menuiseries.jpg",
+      "project": "Stendhal",
+      "location": "Casablanca",
+      "caption": "Menuiseries du poste de commande",
+      "alt": "Porte et vitrage encadrés de bois au poste de commande du centre Stendhal",
+      "lotIds": [
+        "08"
+      ],
+      "pdfPage": 28,
+      "resource": "Im3.jp2",
+      "width": 850,
+      "height": 659,
+      "sourceImageSha256": "6f80bf7e3cc33102131fc1a28dc9ea5cfae21b940c8f26448692bed2fe459e28",
+      "fileSha256": "5ee0703c2ba6efc16ed9291f44db8b747cc2994cd7b758131af2cbb06fc3e60b"
+    },
+    {
+      "id": "stendhal-couloir",
+      "file": "stendhal-couloir.jpg",
+      "project": "Stendhal",
+      "location": "Casablanca",
+      "caption": "Sols, parois et éclairage en continuité",
+      "alt": "Couloir aménagé du centre Stendhal avec sol fini, portes et éclairage linéaire",
+      "lotIds": [
+        "07"
+      ],
+      "pdfPage": 28,
+      "resource": "Im7.jp2",
+      "width": 1110,
+      "height": 1584,
+      "sourceImageSha256": "08981b08d96b91275626963817fd905202e171dd32f7ef32699e4ffda54373ce",
+      "fileSha256": "65aa7be2abb739c7fc78b2805aa1632259ccfdea3f7595290282a9dbf59b5df7"
+    },
+    {
+      "id": "vital-climatisation",
+      "file": "vital-climatisation.jpg",
+      "project": "Vital Radiology",
+      "location": "Casablanca",
+      "caption": "Réseaux de traitement d’air à l’extérieur",
+      "alt": "Équipements et gaines de traitement d’air à l’extérieur du centre Vital Radiology",
+      "lotIds": [
+        "03"
+      ],
+      "pdfPage": 35,
+      "resource": "Im3.jp2",
+      "width": 926,
+      "height": 659,
+      "sourceImageSha256": "7f13bbf559251e6b19c0f81a077f3b6d95a51dac3c3d3284b75c2d1e872732ab",
+      "fileSha256": "f839bb273452c5627cb4011347e218cd552bc8d45e7b17dc9a271027a7393eb6"
+    },
+    {
+      "id": "vital-salle-radio",
+      "file": "vital-salle-radio.jpg",
+      "project": "Vital Radiology",
+      "location": "Casablanca",
+      "caption": "Revêtements et aménagement d’une salle radio",
+      "alt": "Salle de radiographie chez Vital Radiology avec sol, habillage mural et plafond finis",
+      "lotIds": [
+        "07"
+      ],
+      "pdfPage": 35,
+      "resource": "Im6.jp2",
+      "width": 976,
+      "height": 698,
+      "sourceImageSha256": "2f835caa921c752e69356f26d8c30d969a5729a698f6ddf2188b7f673f941882",
+      "fileSha256": "76598478b9e23103ba4d37d0a1e66f93891f8129b4efb6188f4f8764a815985f"
+    },
+    {
+      "id": "cil-sanitaires",
+      "file": "cil-sanitaires.jpg",
+      "project": "C.I.L.",
+      "location": "Casablanca",
+      "caption": "Sanitaires et finitions associées",
+      "alt": "Porte ouverte sur les sanitaires du centre C.I.L. avec lavabo, WC et revêtements",
+      "lotIds": [
+        "04"
+      ],
+      "pdfPage": 37,
+      "resource": "Im4.jp2",
+      "width": 634,
+      "height": 938,
+      "sourceImageSha256": "9efec491c77cbbaf2ff25d3e89420fcff47c09337bc1cbd41c966310d1ee440e",
+      "fileSha256": "9641467c91d480fbf4b0991ea6d125688a97782d886cf88f7314b4275cb30c94"
+    },
+    {
+      "id": "cil-escalier",
+      "file": "cil-escalier.jpg",
+      "project": "C.I.L.",
+      "location": "Casablanca",
+      "caption": "Escalier et garde-corps métalliques",
+      "alt": "Escalier intérieur avec garde-corps métalliques au centre de radiologie C.I.L.",
+      "lotIds": [
+        "14"
+      ],
+      "pdfPage": 37,
+      "resource": "Im6.jp2",
+      "width": 744,
+      "height": 1652,
+      "sourceImageSha256": "a6dc3eeb6ca2cfdb0b95650a5410445a0c57f52c2356a3dc3b969bfe46601838",
+      "fileSha256": "5bc2cde9befcad50639b7ff65bcc11e6c29dc7f3771fd9961055e5704e3d13d8"
+    },
+    {
+      "id": "radiopole-facade",
+      "file": "radiopole-facade.jpg",
+      "project": "Radiopôle",
+      "location": "Casablanca",
+      "caption": "Façade et identité du centre",
+      "alt": "Façade turquoise, enseigne et entrée du centre de radiologie Radiopôle",
+      "lotIds": [
+        "15"
+      ],
+      "pdfPage": 13,
+      "resource": "Im4.jp2",
+      "width": 938,
+      "height": 664,
+      "sourceImageSha256": "1d3f2c9fa773129a79fbd024bfc4dffb9872a4bba74d39607e3cea1a5c9da56a",
+      "fileSha256": "267741f67f2448a9558b76e21a7750c7986e69e9744f277ef6d4f111b6401d3b"
+    },
+    {
+      "id": "al-madina-tableau",
+      "file": "al-madina-tableau.jpg",
+      "project": "Al Madina",
+      "location": "El Jadida",
+      "caption": "Tableau électrique et distribution",
+      "alt": "Tableau électrique ouvert montrant câblage, protections et distribution au centre Al Madina",
+      "lotIds": [
+        "01"
+      ],
+      "pdfPage": 56,
+      "resource": "Im10.jp2",
+      "width": 460,
+      "height": 711,
+      "sourceImageSha256": "11c5c57dbb910dc06e1beb195bb996b456859562b1ad21085e90e6ec40403cd6",
+      "fileSha256": "c1f880b1056868eed3539a66475d47e36edc0c31619f69ce42bb45a41ce01e58"
+    },
+    {
+      "id": "al-amal-mesures",
+      "file": "al-amal-mesures.jpg",
+      "project": "Clinique Al Amal",
+      "location": "Casablanca",
+      "caption": "Appareils de mesure sur chantier",
+      "alt": "Appareil de mesure électrique et enrouleurs de câbles sur le chantier de la Clinique Al Amal",
+      "lotIds": [
+        "01"
+      ],
+      "pdfPage": 54,
+      "resource": "Im6.jp2",
+      "width": 898,
+      "height": 1812,
+      "sourceImageSha256": "c9a5f0d89c04986d02bda18809eb3fee5204574633680a9b50f60bda5d0a1f7e",
+      "fileSha256": "210cdd523596b3dc8089d8b25bcdcc6cd40619ad9d3009b35269ac000c9dbf4b"
+    },
+    {
+      "id": "ville-verte-smsi",
+      "file": "ville-verte-smsi.jpg",
+      "project": "Clinique Ville Verte",
+      "location": "Bouskoura",
+      "caption": "Détail d’un système de sécurité incendie",
+      "alt": "Cartes, câblage et raccordements du système SMSI de la Clinique Ville Verte",
+      "lotIds": [
+        "02"
+      ],
+      "pdfPage": 61,
+      "resource": "Im1.jp2",
+      "width": 1047,
+      "height": 650,
+      "sourceImageSha256": "240eae904f594c25b6acabf720f7cdf15bf722ab7c27f11cebd8ea90ceb33e02",
+      "fileSha256": "515bb04c37618af23eac8dff36c468cb5eee9d1f96cf8e9477f22a00f86c8d60"
+    },
+    {
+      "id": "mdiq-salle-irm",
+      "file": "mdiq-salle-irm.jpg",
+      "project": "Hôpital Mohammed VI",
+      "location": "M’diq",
+      "caption": "Vue d’une salle IRM aménagée",
+      "alt": "Salle IRM de l’Hôpital Mohammed VI à M’diq avec plafond lumineux",
+      "lotIds": [],
+      "pdfPage": 19,
+      "resource": "Im1.jp2",
+      "width": 1528,
+      "height": 1678,
+      "sourceImageSha256": "7a678410cf6014d9ccd4aa352bbfd132f46552ff7fdd59d690d4c60209514cc0",
+      "fileSha256": "1dfd49d13fa15cbc47fdf6b77f747028d33ff9efa13d45d0e93c1ba17f327847"
+    },
+    {
+      "id": "castilla-scanner",
+      "file": "castilla-scanner.jpg",
+      "project": "Castilla",
+      "location": "Tanger",
+      "caption": "Une salle de scanner livrée",
+      "alt": "Salle de scanner du centre Castilla à Tanger avec plafond, éclairage et revêtements",
+      "lotIds": [],
+      "pdfPage": 7,
+      "resource": "Im5.jp2",
+      "width": 880,
+      "height": 684,
+      "sourceImageSha256": "3096bfb6b751c29be649e7f43a4b907ab51d48b65e716cc94501b900bef692f7",
+      "fileSha256": "422643deb7df624a95a7ecd712791a25f411b70a4fa88e09eaf4f26f77595679"
+    },
+    {
+      "id": "al-amal-porte",
+      "file": "al-amal-porte.jpg",
+      "project": "Clinique Al Amal",
+      "location": "Casablanca",
+      "caption": "Porte et signalétique d’une salle",
+      "alt": "Porte d’accès à une salle d’imagerie et sa signalétique à la Clinique Al Amal",
+      "lotIds": [
+        "08"
+      ],
+      "pdfPage": 53,
+      "resource": "Im5.jp2",
+      "width": 752,
+      "height": 1748,
+      "sourceImageSha256": "82e64a3b5ac5f5777ff1ceef6e84c04aa9c26464d556c568f76e1d21c2a59102",
+      "fileSha256": "c7a59b7dbd0faa8ba0fe5a7478e65d1227512b0be4ec7aae74ee17575484492a"
+    },
+    {
+      "id": "riverside-securite",
+      "file": "riverside-securite.jpg",
+      "project": "Riverside",
+      "location": "Salé",
+      "caption": "Circulation et moyens de première intervention",
+      "alt": "Circulation du centre Riverside avec extincteurs visibles à proximité des accès",
+      "lotIds": [
+        "05"
+      ],
+      "pdfPage": 47,
+      "resource": "Im2.jp2",
+      "width": 981,
+      "height": 659,
+      "sourceImageSha256": "4f7ef0960a3073d7e797b82aeed4418955e77ff8fa47ee0c9aaaebc595e215aa",
+      "fileSha256": "a17f2f94cf0a9e3ffa5e2e157d0f4302190d6dadccbdcf673514089f83268f17"
+    }
+  ]
+}

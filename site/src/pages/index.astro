@@ -2,12 +2,12 @@
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import ClientMarquee from '../components/ClientMarquee.astro';
-import Intro from '../components/Intro.astro';
 import Expertises from '../components/Expertises.astro';
 import ImagingRoom from '../components/ImagingRoom.astro';
 import Projects from '../components/Projects.astro';
 import References from '../components/References.astro';
 import Contact from '../components/Contact.astro';
+import RadiologistBand from '../components/RadiologistBand.astro';
 import { company, expertises } from '../data/company';
 import { cities } from '../data/projects';
 
@@ -31,13 +31,13 @@ const jsonLd = {
 ---
 
 <Base
-  title="Yakmann Energy — Travaux techniques pour centres d’imagerie, cliniques et hôpitaux"
-  description="Électricité CFO/CFA, climatisation, traitement d’air, plombage de salles de radiologie et revêtements de bloc opératoire. Yakmann Energy réalise les lots techniques des établissements de santé au Maroc."
+  title={`${company.name} — Travaux techniques pour centres d’imagerie, cliniques et hôpitaux`}
+  description={`Électricité CFO/CFA, climatisation, traitement d’air, plombage de salles de radiologie et revêtements de bloc opératoire. ${company.name} réalise les travaux techniques des établissements de santé au Maroc.`}
   jsonLd={jsonLd}
 >
   <Hero />
   <ClientMarquee />
-  <Intro />
+  <RadiologistBand />
   <Expertises />
   <ImagingRoom />
   <Projects />

@@ -1,10 +1,20 @@
 ---
 import { Image } from 'astro:assets';
-import { projectPhoto, projects, cities } from '../data/projects';
-import { serviceCount } from '../data/company';
+import { projects, cities, categoryLabels } from '../data/projects';
+import { company, serviceCount } from '../data/company';
 import { splitWords } from '../lib/split';
 
-const heroPhoto = projectPhoto('hopital-mohammed-vi-mdiq', 3);
+// « Mur vivant » : deux colonnes de réalisations réelles qui défilent en sens contraire.
+const pick = (slugs: string[]) =>
+  slugs.map((slug) => {
+    const p = projects.find((x) => x.slug === slug);
+    if (!p) throw new Error(`Réalisation « ${slug} » introuvable pour le hero`);
+    return p;
+  });
+const columns = [
+  pick(['hopital-mohammed-vi-mdiq', 'radiopole', 'chu-agadir', 'clinique-riviera', 'dialyse-deroua']),
+  pick(['jnan-al-alia', 'castilla', 'al-hadika', 'stendhal', 'chu-oujda', 'clinique-mesbahi']),
+];
 const sites = projects.filter((p) => p.cities.length > 0).length;
 
 const stats = [
@@ -21,44 +31,63 @@ const stats = [
   <div class="container hero-grid">
     <div class="hero-copy">
       <p class="label eyebrow hero-in" style="--d:0">
-        <span class="pulse" aria-hidden="true"></span>Courant fort &amp; faible · Casablanca, Maroc
+        <span class="pulse" aria-hidden="true"></span>Aménagement médical · Casablanca, Maroc
       </p>
       <h1 id="hero-title" class="display hero-title split" set:html={splitWords('Nous équipons les lieux où l’on soigne.', 0, 6)} />
       <p class="lead hero-lead hero-in" style="--d:1">
         Électricité CFO/CFA, climatisation et traitement d’air, plombage des salles de radiologie, revêtements de bloc
-        opératoire et second œuvre&nbsp;: Yakmann Energy réalise les travaux techniques des centres d’imagerie, cliniques
+        opératoire et second œuvre&nbsp;: {company.name} réalise les travaux techniques des centres d’imagerie, cliniques
         et hôpitaux, partout au Maroc.
       </p>
       <div class="hero-actions hero-in" style="--d:2">
         <a class="btn" href="#contact" data-magnetic>
-          <span class="btn-label">Parler de votre projet</span><span class="arrow" aria-hidden="true">→</span>
+          <span class="btn-label">Demander un devis</span><span class="arrow" aria-hidden="true">→</span>
         </a>
-        <a class="btn btn--ghost" href="#realisations" data-magnetic="0.25"><span class="btn-label">Voir les réalisations</span></a>
+        <a class="btn btn--ghost" href="/prestations/" data-magnetic="0.25"><span class="btn-label">Voir nos prestations</span></a>
       </div>
     </div>
 
-    <figure class="hero-visual" data-hero-visual>
-      <div class="hero-media">
-        <Image
-          src={heroPhoto}
-          alt="Salle IRM sous plafond lumineux à motif de palmier, Hôpital Mohammed VI de M’diq"
-          widths={[480, 760, 1127]}
-          sizes="(max-width: 62rem) 100vw, 45vw"
-          loading="eager"
-          fetchpriority="high"
-          class="hero-img"
-          data-hero-img
-        />
+    <div class="hero-visual" data-hero-visual>
+      <div class="wall" aria-label="Réalisations Medico Solution Invest" role="region">
+        {columns.map((col, c) => (
+          <div class:list={['wall-col', c === 1 && 'is-down']}>
+            <div class="wall-track">
+              {[0, 1].map((copy) =>
+                col.map((p, i) => (
+                  <a
+                    class:list={['tile', i % 3 === 1 && 'is-square']}
+                    href={`/realisations/${p.slug}/`}
+                    aria-hidden={copy === 1 ? 'true' : undefined}
+                    tabindex={copy === 1 ? -1 : undefined}
+                  >
+                    <Image
+                      src={p.coverImage}
+                      alt={copy === 1 ? '' : `${p.name}, ${p.location}`}
+                      widths={[360, 560, 760]}
+                      sizes="(max-width: 62rem) 60vw, 24vw"
+                      loading={copy === 0 && i < 2 ? 'eager' : 'lazy'}
+                      fetchpriority={copy === 0 && i === 0 && c === 0 ? 'high' : undefined}
+                      class="tile-img"
+                    />
+                    <span class="tile-cap">
+                      <span class="label tile-kind">{categoryLabels[p.category]} · {p.location}</span>
+                      <span class="tile-name">{p.name}</span>
+                    </span>
+                  </a>
+                ))
+              )}
+            </div>
+          </div>
+        ))}
       </div>
-      <svg class="waves" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path class="w-band w-navy" d="M-4 0 L66 0 C28 40 98 64 50 100 L-4 100 Z"></path>
-        <path class="w-band w-cyan" d="M-4 0 L60 0 C20 38 86 66 34 100 L-4 100 Z"></path>
-        <path class="w-band w-paper" d="M-4 0 L55 0 C12 35 74 66 18 100 L-4 100 Z"></path>
-      </svg>
-      <figcaption class="label hero-caption">
-        <span class="rec" aria-hidden="true"></span>Salle IRM — Hôpital Mohammed VI, M’diq
-      </figcaption>
-    </figure>
+      <span class="corner tl" aria-hidden="true"></span>
+      <span class="corner tr" aria-hidden="true"></span>
+      <span class="corner bl" aria-hidden="true"></span>
+      <span class="corner br" aria-hidden="true"></span>
+      <p class="label wall-badge">
+        <span class="rec" aria-hidden="true"></span>Chantiers livrés · photos réelles
+      </p>
+    </div>
   </div>
 
   <div class="container">
@@ -75,7 +104,7 @@ const stats = [
         ))
       }
     </dl>
-    <a href="#entreprise" class="scroll-cue label hero-in" style="--d:4">
+    <a href="#radiologues" class="scroll-cue label hero-in" style="--d:4">
       <span class="cue-line" aria-hidden="true"></span>Découvrir
     </a>
   </div>
@@ -172,66 +201,134 @@ const stats = [
 
   .hero-visual {
     position: relative;
-    min-height: 26rem;
+    min-height: 30rem;
+    padding: 0.75rem;
   }
-  .hero-media {
+  .wall {
     position: absolute;
-    inset: 0;
+    inset: 0.75rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+  }
+  .wall-col {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .wall-col.is-down {
+    margin-top: -18%;
+  }
+  .wall-track {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .tile {
+    position: relative;
+    display: block;
+    flex: none;
+    aspect-ratio: 4 / 5;
     overflow: hidden;
     background: var(--ink);
+    color: var(--white);
+    text-decoration: none;
   }
-  .hero-img {
+  .tile.is-square {
+    aspect-ratio: 1;
+  }
+  .tile :global(.tile-img) {
     position: absolute;
-    top: -6%;
-    left: -3%;
-    width: 106%;
-    height: 112%;
-    max-width: none;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    object-position: 60% 40%;
-    translate: calc(var(--mx, 0) * -16px) calc(var(--my, 0) * -10px);
-    transition: translate 0.9s var(--ease-expo);
+    transition:
+      transform 1.2s var(--ease-expo),
+      filter 0.6s ease;
   }
-  .waves {
+  .tile::after {
+    content: '';
     position: absolute;
-    top: -1px;
-    left: -1px;
-    width: 34%;
-    height: calc(100% + 2px);
+    inset: 0;
+    background: linear-gradient(to top, rgb(3 44 50 / 0.92), rgb(3 44 50 / 0.35) 45%, rgb(3 44 50 / 0) 70%);
+    transition: opacity 0.5s ease;
+  }
+  .tile-cap {
+    position: absolute;
+    left: 0.9rem;
+    right: 0.9rem;
+    bottom: 0.85rem;
+    z-index: 1;
+    display: grid;
+    gap: 0.3rem;
+    transition: transform 0.6s var(--ease-expo);
+  }
+  .tile-kind {
+    color: var(--highlight);
+    font-size: 0.625rem;
+  }
+  .tile-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(0.95rem, 0.8rem + 0.35vw, 1.15rem);
+    line-height: 1.15;
+  }
+  .tile:hover :global(.tile-img),
+  .tile:focus-visible :global(.tile-img) {
+    transform: scale(1.06);
+  }
+  .tile:hover .tile-cap,
+  .tile:focus-visible .tile-cap {
+    transform: translateY(-0.25rem);
+  }
+  .tile:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+  /* On met en avant la tuile survolée : les autres s’effacent légèrement. */
+  .wall:has(.tile:hover) .tile:not(:hover) :global(.tile-img) {
+    filter: grayscale(0.85) brightness(0.8);
+  }
+
+  /* Repères de cadrage, façon plan technique */
+  .corner {
+    position: absolute;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 0 solid var(--brand);
     pointer-events: none;
-    overflow: visible;
   }
-  .w-band {
-    transition: translate 0.9s var(--ease-expo);
-  }
-  .w-navy {
-    fill: var(--navy);
-    translate: calc(var(--mx, 0) * 3px) 0;
-  }
-  .w-cyan {
-    fill: var(--accent);
-    translate: calc(var(--mx, 0) * 1.6px) 0;
-  }
-  .w-paper {
-    fill: var(--paper);
-  }
-  .hero-caption {
+  .corner.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+  .corner.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+  .corner.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+  .corner.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+
+  .wall-badge {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    top: 1.75rem;
+    left: 50%;
+    z-index: 2;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.6rem 0.9rem;
-    background: rgb(var(--ink-rgb) / 0.82);
+    margin: 0;
+    padding: 0.55rem 0.9rem;
+    translate: -50% 0;
+    white-space: nowrap;
+    background: rgb(var(--ink-rgb) / 0.88);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     color: var(--white);
-    font-size: 0.6875rem;
+    font-size: 0.625rem;
   }
   .rec {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--highlight);
     animation: blink 1.6s steps(2, jump-none) infinite;
   }
   @keyframes blink {
@@ -317,7 +414,7 @@ const stats = [
     fill: var(--accent);
   }
   .d-navy {
-    fill: var(--navy);
+    fill: var(--teal);
   }
   .d-ink {
     fill: var(--ink);
@@ -344,29 +441,23 @@ const stats = [
     .eyebrow.hero-in {
       animation-delay: 80ms;
     }
-    .hero-media {
-      animation: open-seam 1.5s var(--ease-in-out) 0.25s both;
+    .wall {
+      animation: open-seam 1.4s var(--ease-in-out) 0.2s both;
     }
-    .waves {
-      animation: fade 0.01s linear 0.95s backwards;
+    .wall-track {
+      animation: wall-up 60s linear infinite;
     }
-    .hero-img {
-      animation: settle 2.4s var(--ease-expo) 0.25s backwards;
+    .is-down .wall-track {
+      animation-name: wall-down;
+      animation-duration: 72s;
     }
-    .w-band {
-      animation: band-in 1.4s var(--ease-expo) backwards;
+    .wall:hover .wall-track,
+    .wall:focus-within .wall-track {
+      animation-play-state: paused;
     }
-    .w-navy {
-      animation-delay: 1.15s;
-    }
-    .w-cyan {
-      animation-delay: 1.05s;
-    }
-    .w-paper {
-      animation-delay: 0.95s;
-    }
-    .hero-caption {
-      animation: fade-up 0.8s var(--ease-expo) 1.4s both;
+    .corner,
+    .wall-badge {
+      animation: fade 0.8s var(--ease-expo) 1.2s both;
     }
   }
   @keyframes word-up {
@@ -401,15 +492,18 @@ const stats = [
       clip-path: inset(0 0 0 0);
     }
   }
-  @keyframes settle {
-    from {
-      transform: scale(1.22);
+  /* La piste contient deux copies : un décalage d’une copie (+ un demi-espace) boucle sans couture. */
+  @keyframes wall-up {
+    to {
+      transform: translateY(calc(-50% - 0.375rem));
     }
   }
-  @keyframes band-in {
+  @keyframes wall-down {
     from {
-      transform: translateX(-40%);
-      opacity: 0;
+      transform: translateY(calc(-50% - 0.375rem));
+    }
+    to {
+      transform: none;
     }
   }
 
@@ -423,10 +517,7 @@ const stats = [
     }
     .hero-visual {
       min-height: 0;
-      aspect-ratio: 4 / 3;
-    }
-    .waves {
-      width: 30%;
+      height: clamp(24rem, 110vw, 34rem);
     }
     .stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -444,14 +535,19 @@ const stats = [
     }
   }
   @media (max-width: 30rem) {
+    .tile-kind {
+      display: none;
+    }
+    .tile-cap {
+      left: 0.7rem;
+      right: 0.7rem;
+      bottom: 0.65rem;
+    }
     .stat dd {
       font-size: var(--step-3);
     }
   }
   @media (max-width: 26rem) {
-    .hero-visual {
-      aspect-ratio: 1;
-    }
     .hero-actions .btn {
       flex: 1 1 100%;
     }
@@ -467,21 +563,4 @@ const stats = [
 
   initCircuit(hero.querySelector<HTMLCanvasElement>('[data-circuit]')!, { reduced, interactive: fine });
 
-  // Parallaxe au pointeur : la photo et les bandes réagissent à des profondeurs différentes
-  if (fine && !reduced) {
-    const visual = hero.querySelector<HTMLElement>('[data-hero-visual]')!;
-    let raf = 0;
-    hero.addEventListener('pointermove', (e) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const r = hero.getBoundingClientRect();
-        visual.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-        visual.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-      });
-    });
-    hero.addEventListener('pointerleave', () => {
-      visual.style.setProperty('--mx', '0');
-      visual.style.setProperty('--my', '0');
-    });
-  }
 </script>

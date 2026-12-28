@@ -1,8 +1,9 @@
 ---
+import { company } from '../data/company';
 import Base from '../layouts/Base.astro';
 ---
 
-<Base title="Page introuvable — Yakmann Energy" description="Cette page n’existe pas ou a été déplacée.">
+<Base title={`Page introuvable — ${company.name}`} description="Cette page n’existe pas ou a été déplacée.">
   <section class="container nf">
     <p class="label trace">Erreur 404</p>
     <h1 class="display">Ce circuit ne mène nulle part.</h1>

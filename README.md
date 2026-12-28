@@ -31,6 +31,12 @@ npm run preview  # Prévisualisation du site compilé
 
 La documentation détaillée est disponible dans [site/README.md](site/README.md).
 
+Le modèle par établissement, la page Radiologie et ses 18 lots de prestations issus du descriptif MSI, les vérifications et les informations à confirmer sont décrits dans [site/docs/etablissements.md](site/docs/etablissements.md). La page est accessible en local sur <http://localhost:4321/etablissements/radiologie>. Après `npm run build`, lancer `npm test` pour vérifier cette étape.
+
+Les galeries des réalisations et de Radiologie utilisent GSAP et PhotoSwipe. Leur fonctionnement, les fichiers et la vérification sont documentés dans [site/docs/galeries-projets.md](site/docs/galeries-projets.md).
+
+Chaque réalisation est présentée en chapitres avec une légende par photo, et chacune des 15 prestations a sa page sous `/prestations/`. Les contenus sont dans `site/src/data/project-stories.ts` et `site/src/data/services.ts` ; voir [site/docs/pages-projets-prestations.md](site/docs/pages-projets-prestations.md).
+
 ## Formulaire de contact
 
 Le formulaire utilise [FormSubmit](https://formsubmit.co) pour transmettre les demandes sans ouvrir la messagerie du visiteur.

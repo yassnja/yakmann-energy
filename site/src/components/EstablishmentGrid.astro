@@ -1,0 +1,43 @@
+---
+import { establishmentTypes, establishmentHref } from '../data/establishments';
+import EstablishmentIcon from './EstablishmentIcon.astro';
+import SectionHead from './SectionHead.astro';
+---
+<section class="section establishments" id="etablissements" aria-labelledby="establishments-title">
+  <div class="container">
+    <SectionHead index="Expertises" kicker="Par établissement" id="establishments-title" title="Votre projet commence par votre établissement.">
+      <p slot="aside">Des enjeux différents, une même exigence de coordination. Découvrez nos prestations pour les centres de radiologie ou décrivez votre projet pour les autres établissements.</p>
+    </SectionHead>
+    <ul class="establishment-grid" role="list">
+      {establishmentTypes.map((type, i) => (
+        <li>
+          <a class:list={['establishment-card', { 'is-published': type.status === 'published' }]} href={establishmentHref(type)}>
+            <div class="card-top"><EstablishmentIcon name={type.icon} /><span class="label card-number">{String(i + 1).padStart(2, '0')}</span></div>
+            <span class="card-status">{type.status === 'published' ? (type.pageKind === 'services' ? 'Nos prestations' : 'Guide disponible') : 'Guide en préparation'}</span>
+            <h3>{type.name}</h3>
+            <p>{type.summary}</p>
+            <span class="card-focus">{type.focus}</span>
+            <span class="card-link">{type.status === 'published' ? (type.pageKind === 'services' ? 'Découvrir les prestations' : 'Explorer le guide') : 'Décrire mon projet'}<span aria-hidden="true">↗</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+<style>
+  .establishments { background: var(--paper-2); }
+  .establishment-grid { display: grid; gap: 1rem; }
+  .establishment-card { display: flex; flex-direction: column; min-height: 100%; padding: 1.5rem; background: var(--white); border: 1px solid var(--line); text-decoration: none; transition: border-color .25s, background-color .25s; }
+  .establishment-card:hover { border-color: var(--brand); background: var(--paper); }
+  .is-published { border-top: 3px solid var(--brand); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; color: var(--brand); margin-bottom: 1.5rem; }
+  .card-number { color: var(--muted); }
+  .card-status { font-size: .75rem; font-weight: 500; color: var(--muted); margin-bottom: .5rem; }
+  .is-published .card-status { color: var(--brand); }
+  h3 { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; letter-spacing: -.025em; margin-bottom: .75rem; }
+  .establishment-card p { color: var(--muted); font-size: .9375rem; }
+  .card-focus { display: block; margin-block: 1.25rem; font-size: .75rem; color: var(--brand); }
+  .card-link { display: flex; justify-content: space-between; gap: .75rem; padding-top: 1rem; margin-top: auto; border-top: 1px solid var(--line); font-weight: 600; font-size: .875rem; }
+  @media (min-width: 40rem) { .establishment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 70rem) { .establishment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>

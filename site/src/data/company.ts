@@ -1,26 +1,26 @@
-// Source : « PRESENTATION YAKMANN ENERGY - 2026 » (diapositives 1 à 4).
+// Identity: footer of « MSI - DESIGNATION DES PRESTATIONS - CENTRE DE RADIOLOGIE.pdf ».
+// Existing phone and project references remain from the original company material.
 // Toute donnée ajoutée ici doit provenir d'un document fourni par l'entreprise.
 
 export const company = {
-  name: 'Yakmann Energy',
-  legalName: 'YAKMANN ENERGY SARL AU',
-  tagline: 'Courant fort & faible',
+  name: 'Medico Solution Invest',
+  legalName: 'MEDICO SOLUTION INVEST',
+  tagline: 'Travaux d’aménagement',
   phone: '+212 6 66 32 37 24',
   phoneHref: 'tel:+212666323724',
-  email: 'contact@yakmannenergy.com',
+  email: 'medicosolutioninvest@gmail.com',
   address: {
-    street: 'KM16 Route El Jadida, N°6 GH1 Imm. 2, DR Old Azouz, Fraction Old Jafar et Lhfafra',
+    street: '56 Rue Ibn Al Ouannane, Aïn Sebaâ',
     city: 'Casablanca',
     country: 'Maroc',
   },
-  // Identifiants légaux figurant sur chaque page de la présentation.
+  // Identifiants figurant au pied des quatre pages du descriptif MSI.
   // Le RIB bancaire est volontairement exclu du site.
   legal: [
-    { label: 'RC', value: '422981' },
-    { label: 'IF', value: '33632334' },
-    { label: 'ICE', value: '002203515000045' },
-    { label: 'Patente', value: '34172853' },
-    { label: 'CNSS', value: '1386513' },
+    { label: 'RC', value: '619619' },
+    { label: 'IF', value: '60291324' },
+    { label: 'ICE', value: '003468539000037' },
+    { label: 'Patente', value: '30302049' },
   ],
 } as const;
 
@@ -44,14 +44,14 @@ export const expertises: ExpertiseDomain[] = [
       'Système de désenfumage et asservissement SMSI',
     ],
     proof: ['Poste MT 630 kVA', 'Câblage de tableaux électriques jusqu’à 1600 A'],
-    image: { project: 'tableaux-1600a', index: 2, alt: 'Jeu de barres et départs d’un tableau électrique de puissance câblé par Yakmann Energy' },
+    image: { project: 'tableaux-1600a', index: 6, alt: 'Jeu de barres et départs d’un tableau électrique de puissance jusqu’à 1600 A' },
   },
   {
     id: 'air',
     title: 'Climatisation, air & fluides',
     lead: 'Un air maîtrisé pour les patients, le personnel et des équipements sensibles à la chaleur.',
     services: ['Climatisation et VMC', 'Traitement d’air', 'Travaux de plomberie'],
-    image: { project: 'clinique-mesbahi', index: 13, alt: 'Réseau de gaines de traitement d’air en toiture de la Clinique Mesbahi, El Jadida' },
+    image: { project: 'clinique-mesbahi', index: 12, alt: 'Réseau de gaines de traitement d’air en toiture de la Clinique Mesbahi, El Jadida' },
   },
   {
     id: 'imagerie',
@@ -63,7 +63,7 @@ export const expertises: ExpertiseDomain[] = [
       'Revêtement mural de bloc opératoire',
       'Revêtement de sol conducteur de bloc opératoire',
     ],
-    image: { project: 'al-quods', index: 15, alt: 'Parois d’une salle de radiologie en cours de plombage, Centre de radiologie Al Quods' },
+    image: { project: 'clinique-mesbahi', index: 11, alt: 'Bloc opératoire livré : revêtements muraux et sol de bloc, bras plafonniers et éclairage opératoire, Clinique El Mesbahi, El Jadida' },
   },
   {
     id: 'finitions',

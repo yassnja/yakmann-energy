@@ -2,15 +2,28 @@
 import { company } from '../data/company';
 import { splitWords } from '../lib/split';
 import { contactDelivery } from '../data/contact';
+import { establishmentTypes } from '../data/establishments';
+
+interface Props {
+  projectType?: string;
+  context?: string;
+  sectionIndex?: string;
+  heading?: string;
+  intro?: string;
+  messagePlaceholder?: string;
+}
+const {
+  projectType = '', context = '', sectionIndex = '06',
+  heading = 'Un projet de centre, de salle ou de bloc\u00a0?',
+  intro = 'Décrivez-nous votre établissement, la ou les salles concernées et votre calendrier. Nous revenons vers vous pour organiser une visite ou chiffrer les travaux.',
+  messagePlaceholder = '',
+} = Astro.props;
 
 const contactAction = `https://formsubmit.co/${contactDelivery.recipient}`;
 const contactAjaxEndpoint = `https://formsubmit.co/ajax/${contactDelivery.recipient}`;
 
 const projectTypes = [
-  'Centre de radiologie / imagerie',
-  'Clinique ou bloc opératoire',
-  'Hôpital / CHU',
-  'Centre de dialyse',
+  ...establishmentTypes.map(type => type.projectType),
   'Installation électrique (poste MT, tableaux)',
   'Autre',
 ];
@@ -20,12 +33,11 @@ const projectTypes = [
   <div class="container contact-grid">
     <div class="contact-intro">
       <header class="section-head" data-reveal>
-        <p class="label trace">06 — Contact</p>
-        <h2 class="display section-title split" id="contact-title" set:html={splitWords('Un projet de centre, de salle ou de bloc\u00a0?')} />
+        <p class="label trace">{sectionIndex} — Demander un devis</p>
+        <h2 class="display section-title split" id="contact-title" set:html={splitWords(heading)} />
       </header>
       <p class="lead" data-reveal>
-        Décrivez-nous votre établissement, la ou les salles concernées et votre calendrier. Nous revenons vers vous pour
-        organiser une visite ou chiffrer les lots techniques.
+        {intro}
       </p>
 
       <dl class="direct" data-reveal>
@@ -44,9 +56,9 @@ const projectTypes = [
       </dl>
     </div>
 
-    <form class="brief" data-brief action={contactAction} method="POST" data-ajax-endpoint={contactAjaxEndpoint} data-reveal style="--i:1">
-      <p class="label brief-title">Préparer votre demande</p>
-      <input type="hidden" name="_subject" value={contactDelivery.subject} />
+    <form class="brief" data-brief action={contactAction} method="POST" data-ajax-endpoint={contactAjaxEndpoint} data-default-project-type={projectType} data-reveal style="--i:1">
+      <p class="label brief-title">{context || 'Préparer votre demande'}</p>
+      <input type="hidden" name="_subject" value={context ? `${contactDelivery.subject} — ${context}` : contactDelivery.subject} />
       <input type="hidden" name="_template" value="table" />
       <div class="form-honeypot" aria-hidden="true">
         <label for="f-website">Laissez ce champ vide</label>
@@ -85,13 +97,14 @@ const projectTypes = [
       <div class="field">
         <label for="f-type">Type de projet</label>
         <select id="f-type" name="type">
-          {projectTypes.map((t) => <option>{t}</option>)}
+          <option value="" disabled selected={!projectType}>Choisir un type de projet</option>
+          {projectTypes.map((t) => <option value={t} selected={t === projectType}>{t}</option>)}
         </select>
       </div>
 
       <div class="field">
         <label for="f-msg">Votre projet <span aria-hidden="true">*</span></label>
-        <textarea id="f-msg" name="message" rows="5" minlength="10" maxlength="5000" required aria-describedby="f-msg-err"></textarea>
+        <textarea id="f-msg" name="message" rows="5" minlength="10" maxlength="5000" required placeholder={messagePlaceholder || undefined} aria-describedby="f-msg-err"></textarea>
         <p class="error" id="f-msg-err" hidden>Décrivez brièvement votre projet.</p>
       </div>
 
@@ -275,9 +288,28 @@ const projectTypes = [
 
 <script>
   import { contactPayload, sendContactRequest } from '../lib/contact-request';
+  import { establishmentTypes } from '../data/establishments';
+  import { services } from '../data/services';
 
   const form = document.querySelector<HTMLFormElement>('[data-brief]');
   if (form) {
+    // Planned guides link here with a whitelisted establishment slug.
+    // A dedicated guide always keeps its own project type.
+    if (!form.dataset.defaultProjectType) {
+      const requested = new URLSearchParams(window.location.search).get('etablissement');
+      const type = establishmentTypes.find(item => item.slug === requested);
+      if (type) {
+        const select = form.elements.namedItem('type') as HTMLSelectElement;
+        [...select.options].forEach(option => {
+          option.selected = option.value === type.projectType;
+          option.defaultSelected = option.selected;
+        });
+      }
+    }
+    // Service pages link here with a whitelisted service slug.
+    const service = services.find(item => item.slug === new URLSearchParams(window.location.search).get('prestation'));
+    const message = form.elements.namedItem('message') as HTMLTextAreaElement | null;
+    if (service && message && !message.value) message.value = `Prestation : ${service.title}\n\n`;
     form.noValidate = true;
     const status = form.querySelector<HTMLElement>('[data-brief-status]')!;
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;

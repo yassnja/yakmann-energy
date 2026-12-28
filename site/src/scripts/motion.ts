@@ -4,6 +4,7 @@
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import './gallery-motion';
 
 gsap.registerPlugin(ScrollTrigger);
 

@@ -1,0 +1,28 @@
+.pswp--msi {
+  --pswp-bg: var(--ink-deep);
+  --pswp-root-z-index: 100000;
+  --pswp-icon-color: #fff;
+  --pswp-icon-color-secondary: var(--ink-deep);
+  --pswp-icon-stroke-color: var(--ink-deep);
+  --pswp-error-text-color: #fff;
+  font-family: var(--font-body);
+}
+.pswp--msi .pswp__top-bar { border-bottom: 1px solid rgb(255 255 255 / .14); }
+.pswp--msi .pswp__counter { color: var(--highlight); font-family: var(--font-mono); text-shadow: none; }
+.pswp--msi .pswp__button:focus-visible, .pswp--msi a:focus-visible { outline: 2px solid var(--highlight); outline-offset: -4px; }
+.pswp--msi .pswp__project-caption { position: absolute; bottom: 0; inset-inline: 0; padding: 1rem max(1.25rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)); min-height: 105px; background: var(--ink-deep); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1.5rem; color: #fff; }
+.pswp__project-name { color: var(--highlight); font-family: var(--font-display); font-weight: 600; font-size: .875rem; }
+.pswp__project-caption > p:not(.pswp__project-name) { font-size: .8125rem; }
+.pswp__project-caption > small { color: var(--muted-on-ink); font-size: .625rem; }
+.pswp__project-caption > p, .pswp__project-caption > small { grid-column: 1; overflow-wrap: anywhere; }
+.pswp__project-caption > a { grid-column: 2; grid-row: 1 / span 3; align-self: center; padding: .7rem; font-size: .6875rem; text-underline-offset: .25rem; color: #fff; }
+.gallery-is-open .cursor { opacity: 0 !important; }
+.gallery-is-open .pswp, .gallery-is-open .pswp * { cursor: auto !important; }
+.gallery-is-open .pswp button, .gallery-is-open .pswp a { cursor: pointer !important; }
+.gallery-is-open .pswp .pswp__img { cursor: zoom-in !important; }
+.gallery-is-open .pswp--zoomed-in .pswp__img { cursor: grab !important; }
+@media (max-width: 37.5rem) {
+  .pswp--msi .pswp__project-caption { min-height: 140px; padding-inline: 1rem; grid-template-columns: minmax(0, 1fr); }
+  .pswp__project-caption > a { grid-column: 1; grid-row: auto; justify-self: start; padding: .4rem 0; min-height: 36px; }
+  .pswp__project-caption > small { display: none; }
+}

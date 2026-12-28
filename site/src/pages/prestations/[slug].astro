@@ -1,0 +1,426 @@
+---
+import { getImage } from 'astro:assets';
+import Image from '../../components/SiteImage.astro';
+import GalleryViewer from '../../components/GalleryViewer.astro';
+import Base from '../../layouts/Base.astro';
+import { company } from '../../data/company';
+import { enhancedPhotoFor } from '../../data/enhanced-radiology';
+import { projects, projectsForService, categoryLabels } from '../../data/projects';
+import { services, domainLabels, type Service } from '../../data/services';
+import { splitWords } from '../../lib/split';
+import { isClientEnhanced } from '../../data/project-stories';
+import { radiologyGuide } from '../../data/establishments/radiology';
+
+export function getStaticPaths() {
+  return services.map((service) => ({ params: { slug: service.slug }, props: { service } }));
+}
+
+interface Props { service: Service; }
+const { service } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+const radiologyLotTitle = (id: string) => radiologyGuide.serviceOffer?.lots.find((l) => l.id === id)?.title ?? '';
+const index = services.indexOf(service);
+const prev = services[(index - 1 + services.length) % services.length];
+const next = services[(index + 1) % services.length];
+const siblings = services.filter((s) => s.domain === service.domain && s.slug !== service.slug);
+const references = projectsForService(service.slug);
+
+const photos = await Promise.all(service.photos.map(async ({ project: slug, index: n }) => {
+  const project = projects.find((p) => p.slug === slug);
+  if (!project) throw new Error(`Projet inconnu ${slug} pour ${service.slug}`);
+  const photo = project.photos[n - 1];
+  if (!photo) throw new Error(`Photo ${n} introuvable pour ${slug}`);
+  const enhanced = enhancedPhotoFor(photo);
+  const width = enhanced ? photo.width : Math.min(1800, photo.width);
+  const height = Math.round(photo.height * width / photo.width);
+  const full = enhanced ? photo : await getImage({ src: photo, width, height, format: 'webp', quality: 90 });
+  const caption = enhanced?.caption ?? project.story.captions[n] ?? project.name;
+  return { project, photo, width, height, full: full.src, caption, enhanced: Boolean(enhanced) || isClientEnhanced(project.story, n) };
+}));
+const stack = photos.slice(0, 6);
+const galleryLabel = `${service.title} · réalisations ${company.name}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: service.title,
+  serviceType: service.label,
+  description: service.intro,
+  provider: { '@type': 'GeneralContractor', name: company.name, telephone: company.phone, email: company.email },
+  areaServed: { '@type': 'Country', name: 'Maroc' },
+};
+---
+
+<Base title={`${service.title} — ${company.name}`} description={`${service.tagline} ${service.intro.split('. ')[0]}.`} jsonLd={jsonLd}>
+  <article class="service">
+    <header class="container hero">
+      <div class="hero-copy">
+        <nav aria-label="Fil d’Ariane" class="crumbs label">
+          <a href="/">Accueil</a><span aria-hidden="true">/</span><a href="/prestations/">Prestations</a><span aria-hidden="true">/</span><span aria-current="page">{service.title}</span>
+        </nav>
+        <p class="label trace">{domainLabels[service.domain]}</p>
+        <h1 class="display title split" data-reveal set:html={splitWords(service.title)} />
+        <p class="tagline" data-reveal>{service.tagline}</p>
+        <ul role="list" class="settings" aria-label="Où intervient cette prestation">
+          {service.settings.map((s) => <li>{s}</li>)}
+        </ul>
+      </div>
+      <div class="deck-wrap" data-deck-wrap>
+        <div class:list={['stack', `n-${stack.length}`]} data-stack role="group" aria-roledescription="carrousel" aria-label={`Photos : ${service.title}`}>
+          {stack.map((p, i) => (
+            <figure class="card" style={`--d:${i}`} data-card={i} aria-hidden={i === 0 ? undefined : 'true'}>
+              <Image src={p.photo} alt={`${p.caption} — ${p.project.name}`} widths={[400, 700, 1000]} sizes="(max-width: 62rem) 70vw, 32vw" loading={i < 2 ? 'eager' : 'lazy'} />
+              <span class="label card-tag">{p.project.name}</span>
+            </figure>
+          ))}
+          {stack.length > 1 && <span class="deck-hint label" aria-hidden="true" data-deck-hint><span class="hint-dot"></span>Cliquez pour la suivante</span>}
+        </div>
+        {stack.length > 1 && (
+          <div class="deck-bar">
+            <button type="button" class="deck-btn" data-deck-prev aria-label="Photo précédente">←</button>
+            <div class="deck-info" aria-live="polite">
+              <p class="label deck-count"><span data-deck-pos>01</span> / {pad(stack.length)}</p>
+              <p class="deck-cap" data-deck-cap>{stack[0].caption}</p>
+              <a class="label deck-proj" href={`/realisations/${stack[0].project.slug}/`} data-deck-proj>{stack[0].project.name} →</a>
+            </div>
+            <button type="button" class="deck-btn" data-deck-next aria-label="Photo suivante">→</button>
+          </div>
+        )}
+        <ol class="deck-dots" aria-hidden="true">{stack.map((_, i) => <li class:list={{ 'is-on': i === 0 }} data-deck-dot={i}></li>)}</ol>
+        <template data-deck-data set:html={JSON.stringify(stack.map((p) => ({ caption: p.caption, project: p.project.name, href: `/realisations/${p.project.slug}/` })))} />
+      </div>
+    </header>
+
+    <section class="container detail" aria-labelledby="detail-title">
+      <div class="detail-intro">
+        <p class="lead">{service.intro}</p>
+      </div>
+      <div class="detail-body">
+        <h2 class="label trace" id="detail-title">Ce que comprend la prestation</h2>
+        <ol role="list" class="includes">
+          {service.includes.map((item, i) => <li data-reveal style={`--i:${i}`}><span class="dash" aria-hidden="true"></span><span>{item}</span></li>)}
+        </ol>
+        {service.note && <p class="note"><span class="label">À noter</span>{service.note}</p>}
+        {service.lots && (
+          <p class="lots">
+            <span class="label">Dans notre descriptif centre de radiologie (lot A)</span>
+            {service.lots.map((id) => <a href={`/etablissements/radiologie#lot-${id}`}>{radiologyLotTitle(id)} <span aria-hidden="true">↗</span></a>)}
+          </p>
+        )}
+      </div>
+    </section>
+
+    <section class="reel-wrap on-ink" aria-labelledby="reel-title" data-photo-gallery data-gallery-motion>
+      <div class="container reel-head">
+        <div>
+          <p class="label trace">Sur nos chantiers</p>
+          <h2 class="display" id="reel-title">La prestation, en situation.</h2>
+        </div>
+        <div class="reel-controls">
+          <p class="label"><span data-reel-pos>01</span> / {pad(photos.length)}</p>
+          <button type="button" class="reel-btn" data-reel-prev aria-label="Photos précédentes">←</button>
+          <button type="button" class="reel-btn" data-reel-next aria-label="Photos suivantes">→</button>
+        </div>
+      </div>
+      <ul role="list" class="reel" data-reel tabindex="0" aria-label={`Photos : ${service.title}`}>
+        {photos.map((p, i) => (
+          <li class:list={['frame', { 'is-port': p.photo.height > p.photo.width }]} data-gallery-card>
+            <a href={p.full} class="frame-link" data-gallery-image data-cropped="true" data-pswp-width={p.width} data-pswp-height={p.height} data-gallery-project={galleryLabel} data-gallery-caption={`${p.caption} — ${p.project.name}, ${p.project.location}`} data-gallery-source={p.enhanced ? 'Image améliorée fournie par le client' : 'Dossier de références Medico Solution Invest'} aria-label={`Agrandir : ${p.caption} — ${p.project.name}`} data-cursor="Agrandir">
+              <Image src={p.photo} alt={`${p.caption} — ${p.project.name}, ${p.project.location}`} widths={[400, 700, 1000].filter((w) => w <= p.photo.width)} sizes="(max-width: 40rem) 80vw, 34vw" loading="lazy" />
+              <span class="frame-num label" aria-hidden="true">{pad(i + 1)}</span>
+            </a>
+            <div class="frame-cap">
+              <span>{p.caption}</span>
+              <a href={`/realisations/${p.project.slug}/`} class="label">{p.project.name} →</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <GalleryViewer />
+
+    {references.length > 0 && (
+      <section class="container refs" aria-labelledby="refs-title">
+        <header class="refs-head">
+          <p class="label trace">Références</p>
+          <h2 class="display" id="refs-title">{references.length} réalisation{references.length > 1 ? 's' : ''} où elle intervient.</h2>
+        </header>
+        <ul role="list" class="refs-grid">
+          {references.map((p) => (
+            <li>
+              <a href={`/realisations/${p.slug}/`} class="ref" data-cursor="Voir">
+                <span class="ref-thumb"><Image src={p.coverImage} alt="" widths={[200, 400]} sizes="6rem" /></span>
+                <span class="ref-text">
+                  <span class="ref-name">{p.name}</span>
+                  <span class="label">{p.location} · {categoryLabels[p.category]}</span>
+                </span>
+                <span class="ref-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {siblings.length > 0 && (
+      <section class="container siblings" aria-labelledby="siblings-title">
+        <h2 class="label trace" id="siblings-title">Dans le même domaine · {domainLabels[service.domain]}</h2>
+        <ul role="list">
+          {siblings.map((s) => (
+            <li><a href={`/prestations/${s.slug}/`}><span class="display">{s.title}</span><span aria-hidden="true">→</span></a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <nav class="container pager" aria-label="Autres prestations">
+      <a href={`/prestations/${prev.slug}/`} class="pager-link"><span class="label">← Précédente</span><span class="display">{prev.title}</span></a>
+      <a href={`/prestations/${next.slug}/`} class="pager-link next"><span class="label">Suivante →</span><span class="display">{next.title}</span></a>
+    </nav>
+
+    <aside class="cta on-ink">
+      <div class="container cta-inner">
+        <div>
+          <p class="display">Des travaux à confier&nbsp;?</p>
+          <p class="cta-text">Cette prestation seule ou coordonnée avec les autres corps d’état, sous une même responsabilité.</p>
+        </div>
+        <a class="btn btn--light" href={`/?prestation=${service.slug}#contact`} data-magnetic="0.25">Demander un devis<span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </aside>
+  </article>
+</Base>
+
+<style>
+  .hero { padding-top: calc(var(--header-h) + var(--space-l)); padding-bottom: var(--space-xl); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-xl); align-items: center; }
+  .hero-copy { display: grid; gap: var(--space-m); align-content: start; }
+  .crumbs { display: flex; flex-wrap: wrap; gap: .6rem; color: var(--muted); }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { color: var(--brand); }
+  .title { font-size: var(--step-5); color: var(--ink); max-width: 14ch; }
+  .tagline { font-size: var(--step-1); line-height: 1.5; max-width: 40ch; }
+  .settings { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .settings li { padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 999px; font-size: .8125rem; background: var(--white); }
+
+  /* Pile de photos : un jeu de cartes que l’on feuillette (clic, flèches, glisser). --d = profondeur (0 = devant). */
+  .deck-wrap { display: grid; gap: 1.25rem; justify-items: center; width: 100%; max-width: 36rem; justify-self: center; }
+  .stack { --spread: 0; position: relative; aspect-ratio: 1 / 1.05; width: 100%; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  .stack:focus-visible { outline: 2px solid var(--brand); outline-offset: 6px; }
+  .card { position: absolute; inset: 8% 14% 14% 8%; margin: 0; overflow: hidden; background: var(--ink); box-shadow: 0 30px 60px -28px rgb(var(--ink-rgb) / .55); border: 6px solid var(--white); z-index: calc(10 - var(--d)); transition: transform .8s var(--ease-out), opacity .5s, filter .5s; }
+  .card :global(img) { width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+  .card[style*='--d:0'] { transform: rotate(calc(-2deg - var(--spread) * 3deg)) translate(calc(var(--spread) * -6%), calc(var(--spread) * 4%)); }
+  .card[style*='--d:1'] { transform: rotate(calc(4deg + var(--spread) * 5deg)) translate(calc(8% + var(--spread) * 10%), calc(-4% - var(--spread) * 6%)); filter: brightness(.92); }
+  .card[style*='--d:2'] { transform: rotate(calc(-7deg - var(--spread) * 5deg)) translate(calc(10% + var(--spread) * 4%), calc(10% + var(--spread) * 8%)); filter: brightness(.85); }
+  .card:not([style*='--d:0']):not([style*='--d:1']):not([style*='--d:2']) { transform: rotate(2deg) translate(6%, 4%) scale(.94); opacity: 0; }
+  .n-1 .card { transform: none; inset: 4%; }
+  .stack:hover { --spread: .35; }
+  .card-tag { position: absolute; left: .6rem; bottom: .6rem; padding: .3rem .5rem; background: rgb(var(--ink-rgb) / .8); color: #fff; font-size: .5625rem; opacity: 0; transition: opacity .4s; }
+  .card[style*='--d:0'] .card-tag { opacity: 1; }
+  /* La carte du dessus s’envole puis repasse sous la pile. */
+  .card.is-flying { z-index: 20; transition: none; animation: fly-out .5s var(--ease-in-out, ease-in) forwards; }
+  .card.is-returning { z-index: 20; transition: none; animation: fly-in .55s var(--ease-out) both; }
+  @keyframes fly-out { to { transform: translate(-75%, -8%) rotate(-24deg); opacity: 0; } }
+  @keyframes fly-in { from { transform: translate(-75%, -8%) rotate(-24deg); opacity: 0; } to { transform: rotate(-2deg); opacity: 1; } }
+  .deck-hint { position: absolute; z-index: 30; right: 4%; top: 4%; display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .7rem; background: var(--ink); color: var(--white); font-size: .5625rem; box-shadow: 0 10px 24px -12px rgb(3 44 50 / .6); transition: opacity .4s, transform .4s; pointer-events: none; }
+  .hint-dot { position: relative; width: .45rem; height: .45rem; border-radius: 50%; background: var(--highlight); }
+  .hint-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--highlight); animation: hint 1.8s var(--ease-out) infinite; }
+  @keyframes hint { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+  .deck-hint.is-gone { opacity: 0; transform: translateY(-.4rem); }
+  .deck-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; width: 100%; padding: .75rem; background: var(--white); border: 1px solid var(--line); }
+  .deck-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 1.05rem; cursor: pointer; transition: background-color .2s, color .2s, border-color .2s, transform .2s; }
+  .deck-btn:hover { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .deck-btn:active { transform: scale(.94); }
+  .deck-info { display: grid; gap: .15rem; min-width: 0; text-align: center; }
+  .deck-count { color: var(--brand); font-size: .625rem; font-variant-numeric: tabular-nums; }
+  .deck-cap { margin: 0; font-family: var(--font-display); font-weight: 600; color: var(--ink); font-size: .9375rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .deck-proj { color: var(--muted); font-size: .5625rem; text-decoration: none; }
+  .deck-proj:hover { color: var(--brand); }
+  .deck-dots { display: flex; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+  .deck-dots li { width: .45rem; height: .45rem; border-radius: 999px; background: var(--line); transition: width .4s var(--ease-out), background-color .3s; }
+  .deck-dots li.is-on { width: 1.6rem; background: var(--brand); }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .card.is-flying, .card.is-returning { transition: none; animation: none; }
+    .hint-dot::after { animation: none; }
+  }
+
+  .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-xl); padding-block: var(--space-xl); border-top: 1px solid var(--ink); }
+  .detail-intro { display: grid; gap: var(--space-m); align-content: start; }
+  .big-num { font-size: clamp(5rem, 3rem + 8vw, 11rem); line-height: .8; color: transparent; -webkit-text-stroke: 1.5px var(--brand); }
+  .detail-intro .lead { color: var(--ink); }
+  .detail-body h2 { margin-bottom: var(--space-m); }
+  .includes li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); padding: .9rem 0; border-bottom: 1px solid var(--line); line-height: 1.45; }
+  .includes .dash { width: .9rem; height: 1px; margin-top: .75rem; background: var(--brand); }
+  .js .includes li[data-reveal] { transition-delay: calc(var(--i) * 60ms); }
+  .note { margin-top: var(--space-m); padding: var(--space-s) var(--space-m); background: var(--accent-soft); color: var(--ink); font-size: .9375rem; display: grid; gap: .3rem; }
+  .note .label { color: var(--brand); font-size: .625rem; }
+  .lots { margin-top: var(--space-m); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .lots .label { flex-basis: 100%; color: var(--muted); font-size: .625rem; }
+  .lots a { padding: .4rem .7rem; background: var(--ink); color: var(--white); font-size: .8125rem; text-decoration: none; transition: background-color .25s; }
+  .lots a:hover { background: var(--brand); }
+
+  /* Bande défilante horizontale */
+  .reel-wrap { background: var(--ink-deep); color: var(--white); padding-block: var(--space-xl); overflow: hidden; }
+  .reel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-l); }
+  .reel-head h2 { font-size: var(--step-4); margin-top: var(--space-s); }
+  .reel-controls { display: flex; align-items: center; gap: .6rem; }
+  .reel-controls p { color: var(--muted-on-ink); margin-right: .6rem; }
+  .reel-btn { width: 3rem; height: 3rem; border: 1px solid var(--line-on-ink); background: none; color: #fff; border-radius: 50%; font-size: 1.1rem; transition: background-color .25s, color .25s; }
+  .reel-btn:hover { background: var(--highlight); color: var(--ink-deep); }
+  .reel { display: flex; gap: clamp(.75rem, .5rem + 1vw, 1.5rem); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); padding-inline: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter))); padding-bottom: 1rem; scrollbar-width: thin; scrollbar-color: var(--highlight) transparent; }
+  .reel:focus-visible { outline-offset: -4px; }
+  .frame { flex: 0 0 clamp(17rem, 36vw, 34rem); scroll-snap-align: start; display: grid; gap: .75rem; align-content: start; }
+  .frame.is-port { flex-basis: clamp(12rem, 22vw, 21rem); }
+  .frame-link { position: relative; display: block; height: clamp(16rem, 32vw, 28rem); overflow: hidden; background: #000; cursor: zoom-in; }
+  .frame-link :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease-out), opacity .4s; }
+  .frame-link:hover :global(img) { transform: scale(1.05); }
+  .frame-num { position: absolute; left: .75rem; top: .75rem; color: var(--highlight); font-size: .625rem; }
+  .frame-cap { display: grid; gap: .25rem; font-size: .875rem; color: var(--muted-on-ink); }
+  .frame-cap span { color: #fff; }
+  .frame-cap a { color: var(--highlight); text-decoration: none; font-size: .625rem; }
+  .frame-cap a:hover { text-decoration: underline; }
+
+  .refs { padding-block: var(--space-xl); }
+  .refs-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); }
+  .refs-head h2 { font-size: var(--step-3); color: var(--ink); }
+  .refs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 var(--space-l); }
+  .ref { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-s); padding: .75rem 0; border-bottom: 1px solid var(--line); text-decoration: none; transition: color .25s; }
+  .ref-thumb { aspect-ratio: 1; overflow: hidden; background: var(--paper-2); }
+  .ref-thumb :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+  .ref:hover .ref-thumb :global(img) { transform: scale(1.1); }
+  .ref-text { display: grid; gap: .15rem; }
+  .ref-name { font-family: var(--font-display); font-weight: 560; font-stretch: 108%; line-height: 1.25; }
+  .ref-text .label { color: var(--muted); font-size: .625rem; }
+  .ref:hover { color: var(--brand); }
+  .ref-arrow { transition: transform .4s var(--ease-out); }
+  .ref:hover .ref-arrow { transform: translateX(4px); }
+
+  .siblings { padding-bottom: var(--space-xl); }
+  .siblings h2 { margin-bottom: var(--space-s); }
+  .siblings a { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .siblings .display { font-size: var(--step-2); }
+  .siblings a:hover { color: var(--brand); }
+
+  .pager { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+  .pager-link { display: grid; gap: .4rem; padding-block: var(--space-l); text-decoration: none; }
+  .pager-link .display { font-size: var(--step-2); }
+  .pager-link .label { color: var(--brand); }
+  .pager-link:hover .display { color: var(--brand); }
+  .next { text-align: right; padding-left: var(--space-m); border-left: 1px solid var(--line); }
+  .cta { background: var(--ink); color: var(--white); padding-block: var(--space-xl); }
+  .cta-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-m); }
+  .cta .display { font-size: var(--step-3); }
+  .cta-text { color: var(--muted-on-ink); margin-top: .5rem; max-width: 46ch; }
+
+  @media (max-width: 62rem) {
+    .hero, .detail { grid-template-columns: 1fr; }
+    .deck-wrap { max-width: 26rem; }
+  }
+  @media (max-width: 44rem) {
+    .pager { grid-template-columns: 1fr; }
+    .next { text-align: left; padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    .big-num { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card, .frame-link :global(img) { transition: none; } }
+</style>
+
+<script>
+  // Défilement de la bande par boutons, position courante annoncée visuellement.
+  document.querySelectorAll<HTMLElement>('[data-reel]').forEach((reel) => {
+    const wrap = reel.closest('section')!;
+    const pos = wrap.querySelector<HTMLElement>('[data-reel-pos]');
+    const frames = [...reel.children] as HTMLElement[];
+    const current = () => {
+      const left = reel.getBoundingClientRect().left + parseFloat(getComputedStyle(reel).paddingLeft);
+      let best = 0;
+      frames.forEach((f, i) => { if (Math.abs(f.getBoundingClientRect().left - left) < Math.abs(frames[best].getBoundingClientRect().left - left)) best = i; });
+      return best;
+    };
+    const go = (step: number) => {
+      const target = frames[Math.max(0, Math.min(frames.length - 1, current() + step))];
+      reel.scrollTo({ left: target.offsetLeft - frames[0].offsetLeft, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    wrap.querySelector('[data-reel-prev]')?.addEventListener('click', () => go(-1));
+    wrap.querySelector('[data-reel-next]')?.addEventListener('click', () => go(1));
+    reel.addEventListener('scroll', () => requestAnimationFrame(() => { if (pos) pos.textContent = String(current() + 1).padStart(2, '0'); }), { passive: true });
+  });
+
+  // Le jeu de photos : clic / flèches / glisser pour faire passer la carte du dessus sous la pile.
+  const stack = document.querySelector<HTMLElement>('[data-stack]');
+  if (stack) {
+    const wrap = stack.closest<HTMLElement>('[data-deck-wrap]')!;
+    const cards = [...stack.querySelectorAll<HTMLElement>('[data-card]')];
+    const data: { caption: string; project: string; href: string }[] = JSON.parse(wrap.querySelector('template[data-deck-data]')?.innerHTML || '[]');
+    const pos = wrap.querySelector<HTMLElement>('[data-deck-pos]');
+    const cap = wrap.querySelector<HTMLElement>('[data-deck-cap]');
+    const proj = wrap.querySelector<HTMLAnchorElement>('[data-deck-proj]');
+    const dots = [...wrap.querySelectorAll<HTMLElement>('[data-deck-dot]')];
+    const hint = wrap.querySelector<HTMLElement>('[data-deck-hint]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let order = cards.map((_, i) => i); // order[0] = carte du dessus
+    let busy = false;
+    const paint = () => {
+      order.forEach((cardIndex, depth) => {
+        const card = cards[cardIndex];
+        card.setAttribute('style', `--d:${depth}`);
+        card.toggleAttribute('aria-hidden', depth !== 0);
+      });
+      const top = order[0];
+      if (pos) pos.textContent = String(top + 1).padStart(2, '0');
+      if (cap && data[top]) cap.textContent = data[top].caption;
+      if (proj && data[top]) { proj.textContent = `${data[top].project} →`; proj.href = data[top].href; }
+      dots.forEach((d, i) => d.classList.toggle('is-on', i === top));
+    };
+    const dismissHint = () => hint?.classList.add('is-gone');
+    if (hint && window.matchMedia('(pointer: coarse)').matches) hint.lastChild!.textContent = 'Touchez ou glissez';
+    const next = () => {
+      if (busy || cards.length < 2) return;
+      dismissHint();
+      const top = cards[order[0]];
+      const finish = () => { top.classList.remove('is-flying'); order = [...order.slice(1), order[0]]; paint(); busy = false; };
+      if (reduced) return finish();
+      busy = true;
+      top.classList.add('is-flying');
+      window.setTimeout(finish, 480);
+    };
+    const prev = () => {
+      if (busy || cards.length < 2) return;
+      dismissHint();
+      order = [order[order.length - 1], ...order.slice(0, -1)];
+      paint();
+      if (reduced) return;
+      const top = cards[order[0]];
+      busy = true;
+      top.classList.add('is-returning');
+      window.setTimeout(() => { top.classList.remove('is-returning'); busy = false; }, 560);
+    };
+    stack.tabIndex = cards.length > 1 ? 0 : -1;
+    let swiped = false;
+    stack.addEventListener('click', () => { if (swiped) { swiped = false; return; } next(); });
+    stack.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    });
+    wrap.querySelector('[data-deck-next]')?.addEventListener('click', next);
+    wrap.querySelector('[data-deck-prev]')?.addEventListener('click', prev);
+    // Glisser sur mobile
+    let x0 = 0;
+    stack.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    stack.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - x0;
+      if (Math.abs(dx) > 40) { swiped = true; if (dx < 0) next(); else prev(); }
+    });
+    // Légère ouverture de l'éventail au défilement, comme avant.
+    if (!reduced) {
+      const update = () => {
+        if (stack.matches(':hover')) return stack.style.removeProperty('--spread');
+        const r = stack.getBoundingClientRect();
+        const t = Math.max(0, Math.min(.6, (window.innerHeight * 0.55 - r.top) / (r.height * 0.8)));
+        stack.style.setProperty('--spread', t.toFixed(3));
+      };
+      window.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+      stack.addEventListener('pointerenter', () => stack.style.removeProperty('--spread'));
+      stack.addEventListener('pointerleave', update);
+      update();
+    }
+    paint();
+  }
+</script>

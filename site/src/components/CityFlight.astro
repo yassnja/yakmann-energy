@@ -1,0 +1,361 @@
+---
+// Accueil, présence : une carte de nuit en perspective. La caméra vole de ville en
+// ville le long du littoral et montre le projet livré sur place. Seuls la côte et les
+// villes sont dessinées, sans frontière. Sans JavaScript, les villes restent listées.
+import Image from './SiteImage.astro';
+import { cities } from '../data/projects';
+
+/** Ordre du voyage et coordonnées réelles [longitude, latitude]. */
+const route: Record<string, [number, number]> = {
+  Tanger: [-5.81, 35.77],
+  'M’diq': [-5.32, 35.68],
+  Oujda: [-1.91, 34.68],
+  Kénitra: [-6.58, 34.26],
+  Salé: [-6.8, 34.04],
+  Mohammedia: [-7.39, 33.69],
+  Casablanca: [-7.6, 33.57],
+  Bouskoura: [-7.65, 33.45],
+  Deroua: [-7.53, 33.38],
+  Settat: [-7.62, 33.0],
+  Khouribga: [-6.91, 32.88],
+  'El Jadida': [-8.5, 33.24],
+  Agadir: [-9.6, 30.42],
+};
+const missing = cities.filter((c) => !route[c.city]);
+if (missing.length) throw new Error(`Coordonnées manquantes : ${missing.map((c) => c.city).join(', ')}`);
+const stops = Object.entries(route).flatMap(([city, at]) => {
+  const found = cities.find((c) => c.city === city);
+  // Un projet propre à la ville passe avant un réseau national.
+  return found ? [{ city, at, projects: [...found.projects].sort((a, b) => a.cities.length - b.cities.length) }] : [];
+});
+---
+<div class="flight on-ink" data-flight>
+  <canvas class="map" aria-hidden="true" data-map></canvas>
+  <h3 class="display title">De Tanger à&nbsp;Agadir.</h3>
+
+  <div class="stops">
+    {stops.map((s, i) => (
+      <section class:list={['stop', { 'is-on': i === 0 }]} aria-label={s.city} data-stop data-lon={s.at[0]} data-lat={s.at[1]} data-city={s.city}>
+        <h4 class="stop-city">{s.city}</h4>
+        {s.projects.map((p, k) => (
+          <a class:list={['shot', { 'is-on': k === 0 }]} href={`/realisations/${p.slug}/`} data-shot>
+            <Image src={p.coverImage} alt="" widths={[600, 1000, 1500, 2000]} sizes="(min-width: 62rem) 62rem, 140vw" loading="lazy" />
+            <span class="shot-text"><span class="shot-city">{s.city}</span><span class="shot-name">{p.name}</span></span>
+          </a>
+        ))}
+        {s.projects.length > 1 && (
+          <div class="turn">
+            <button type="button" data-turn="-1" aria-label={`Projet précédent à ${s.city}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg></button>
+            <button type="button" data-turn="1" aria-label={`Projet suivant à ${s.city}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg></button>
+          </div>
+        )}
+      </section>
+    ))}
+  </div>
+
+  <div class="names" role="group" aria-label="Choisir une ville" data-names>
+    {stops.map((s, i) => <button type="button" data-go={i} aria-pressed={i === 0 ? 'true' : 'false'}>{s.city}</button>)}
+  </div>
+  <button type="button" class="pause" data-pause hidden aria-label="Mettre le voyage en pause">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6.5v11M15 6.5v11" /><path class="i-play" d="M9 6.5v11l8.5-5.5z" /></svg>
+  </button>
+</div>
+
+<style>
+  .flight { position: relative; padding: var(--space-m); border-radius: 1rem; overflow: hidden; color: var(--white); background: radial-gradient(120% 90% at 30% 60%, #0a4a53, var(--ink-deep) 62%, #021f24); }
+  .title { position: relative; font-size: var(--step-3); line-height: 1.05; }
+  .map, .names, .pause { display: none; }
+
+  /* Sans JavaScript : une grille de villes et de projets. */
+  .stops { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--space-m); margin-top: var(--space-m); }
+  .stop-city { margin-bottom: .5rem; font-size: var(--step-1); }
+  .shot { position: relative; display: block; aspect-ratio: 4 / 3; margin-bottom: .5rem; border-radius: .75rem; overflow: hidden; color: #fff; text-decoration: none; background: #021f24; }
+  .shot :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .shot::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(to top, rgb(2 31 36 / .92), rgb(2 31 36 / .5) 50%, transparent); }
+  .shot-text { position: absolute; z-index: 1; inset: auto 1.35rem 1.25rem; display: grid; gap: .2rem; line-height: 1.25; }
+  .shot-city { font-family: var(--font-display); font-size: var(--step-2); font-weight: 600; line-height: 1.1; }
+  .shot-name { color: var(--muted-on-ink); font-size: .9375rem; }
+  .turn { display: none; }
+
+  :global(.js) .flight { display: grid; padding: 0; }
+  :global(.js) .title { padding: var(--space-m) var(--space-m) 0; }
+  :global(.js) .map { display: block; width: 100%; height: 19rem; margin-top: -1.5rem; }
+  :global(.js) .names { display: flex; gap: 1.35rem; padding: 0 var(--space-m); overflow-x: auto; scrollbar-width: none; }
+  .names::-webkit-scrollbar { display: none; }
+  .names button { position: relative; flex: none; padding: .8rem 0; border: 0; background: none; color: var(--muted-on-ink); font: inherit; font-size: .9375rem; cursor: pointer; transition: color .3s; }
+  .names button::after { content: ''; position: absolute; inset: auto 0 .5rem; height: 2px; background: var(--highlight); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease-out); }
+  .names button:hover, .names button[aria-pressed='true'] { color: #fff; }
+  .names button[aria-pressed='true']::after { transform: none; }
+  :global(.js) .stops { display: grid; grid-template-columns: 1fr; order: 1; margin: .75rem var(--space-m) var(--space-m); aspect-ratio: 1; }
+  :global(.js) .stop { grid-area: 1 / 1; position: relative; visibility: hidden; }
+  :global(.js) .stop.is-on { visibility: visible; z-index: 1; }
+  :global(.js) .stop-city { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :global(.js) .shot { position: absolute; inset: 0; margin: 0; aspect-ratio: auto; visibility: hidden; opacity: 0; transition: opacity .6s ease, visibility 0s .6s; }
+  :global(.js) .stop.is-on .shot.is-on { visibility: visible; opacity: 1; transition: opacity .6s ease; }
+  :global(.js) .stop:has(.turn) .shot-text { right: 7.5rem; }
+  :global(.js) .turn { position: absolute; z-index: 2; right: 1.1rem; bottom: 1.1rem; display: flex; gap: .4rem; }
+  .turn button, .pause { place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); color: #fff; cursor: pointer; transition: background-color .25s, color .25s; }
+  .turn button { display: grid; }
+  .turn button:hover, .pause:hover { background: #fff; color: var(--ink-deep); }
+  .flight svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .i-play, .is-paused .i-pause { display: none; }
+  .is-paused .i-play { display: inline; }
+  .flight :is(button, a):focus-visible { outline: 2px solid var(--highlight); outline-offset: 3px; }
+  :global(.js) .pause:not([hidden]) { position: absolute; z-index: 2; top: 1rem; right: 1rem; display: grid; }
+
+  @media (min-width: 62rem) {
+    :global(.js) .flight { height: clamp(38rem, 86vh, 50rem); grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(21rem, 31%, 27rem); }
+    :global(.js) .title { grid-area: 1 / 1; z-index: 1; padding: 2.5rem 0 0 2.75rem; font-size: var(--step-4); }
+    :global(.js) .map { position: absolute; inset: 0; height: 100%; margin: 0; mask-image: linear-gradient(to top, transparent 4.25rem, #000 9rem); }
+    :global(.js) .stops { grid-area: 1 / 2 / 3 / 3; order: 0; aspect-ratio: auto; margin: 1.5rem 1.5rem 0 0; }
+    :global(.js) .names { grid-area: 3 / 1 / 4 / 3; z-index: 1; justify-content: space-between; gap: .75rem; padding: 1.1rem 1.75rem 1rem 2.75rem; }
+    :global(.js) .pause:not([hidden]) { top: auto; right: auto; left: 2.6rem; bottom: 5rem; }
+  }
+  @media (min-width: 62rem) and (max-width: 80rem) { .names button { font-size: .8125rem; } }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .stop.is-on .shot.is-on :global(img) { animation: near 7s var(--ease-out) both; }
+    @keyframes near { from { transform: scale(1.12); } }
+  }
+</style>
+
+<script>
+  // Littoral, d'est en ouest puis vers le sud : [longitude, latitude].
+  const COAST = [[3, 36.9], [1, 36.45], [-.65, 35.74], [-1.4, 35.3], [-2.2, 35.09], [-2.6, 35.12], [-2.93, 35.3], [-2.97, 35.44], [-3.2, 35.22], [-3.93, 35.25], [-4.35, 35.15], [-4.8, 35.27], [-5.1, 35.45], [-5.27, 35.6], [-5.31, 35.88], [-5.6, 35.84], [-5.81, 35.79], [-5.93, 35.79], [-6.02, 35.47], [-6.16, 35.19], [-6.3, 34.85], [-6.66, 34.27], [-6.85, 34.03], [-7.1, 33.83], [-7.4, 33.71], [-7.62, 33.61], [-7.9, 33.48], [-8.33, 33.3], [-8.51, 33.27], [-8.78, 32.95], [-9.1, 32.7], [-9.28, 32.54], [-9.25, 32.3], [-9.33, 31.95], [-9.78, 31.52], [-9.83, 31.1], [-9.89, 30.63], [-9.62, 30.42], [-9.65, 30.1], [-9.87, 29.7], [-10.18, 29.38], [-10.6, 28.95], [-11.33, 28.5], [-12.1, 28.1], [-12.93, 27.94], [-13.3, 27.4], [-13.6, 26.7], [-14.5, 26.1], [-14.9, 25], [-15.9, 24]];
+  const K = Math.cos((32.8 * Math.PI) / 180); // resserre les longitudes à cette latitude
+  const flat = ([lon, lat]: number[]) => [lon * K, lat];
+
+  const smooth = (pts: number[][]) => {
+    const out: number[][] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [a, b, c, d] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];
+      for (let s = 0; s < 6; s++) {
+        const t = s / 6;
+        out.push([0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)));
+      }
+    }
+    return out;
+  };
+  const inside = (x: number, y: number, poly: number[][]) => {
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-flight]').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-map]')!;
+    const ctx = canvas.getContext('2d')!;
+    const stops = [...root.querySelectorAll<HTMLElement>('[data-stop]')];
+    const names = [...root.querySelectorAll<HTMLButtonElement>('[data-go]')];
+    const nameRow = root.querySelector<HTMLElement>('[data-names]')!;
+    const stopsBox = stops[0].parentElement!;
+    const pauseBtn = root.querySelector<HTMLButtonElement>('[data-pause]')!;
+    const wide = window.matchMedia('(min-width: 62rem)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const STAY = 5200, FLY = 2300;
+
+    const places = stops.map((s) => ({ name: s.dataset.city!, p: flat([Number(s.dataset.lon), Number(s.dataset.lat)]) }));
+    // Plus les villes sont proches les unes des autres, plus la caméra descend.
+    const near = places.map(({ p }) => Math.min(...places.filter((o) => o.p !== p).map((o) => Math.hypot(o.p[0] - p[0], o.p[1] - p[1]))));
+    const heights = near.map((d) => Math.max(1.5, Math.min(3.6, 1.2 + d * 3)));
+
+    let coast: number[][] = [];
+    let dots: Float32Array = new Float32Array();
+    const build = () => {
+      coast = smooth(COAST.map(flat));
+      const land = [...coast, flat([-15.9, 22]), flat([3, 22])];
+      const list: number[] = [];
+      const step = 0.075;
+      for (let y = 27, row = 0; y < 36.6; y += step * 0.87, row++) for (let x = -12.6 * K; x < 2 * K; x += step) {
+        const px = x + (row % 2 ? step / 2 : 0);
+        if (inside(px, y, land)) list.push(px, y);
+      }
+      dots = new Float32Array(list);
+    };
+
+    const cam = { x: places[0].p[0], y: places[0].p[1], d: heights[0] };
+    let from = { ...cam };
+    let active = 0;
+    let previous = -1;
+    let flying = 1;       // progression du vol, 0 → 1
+    let startAt = 0;
+    let frame = 0;
+    let timer = 0;
+    let visible = false;
+    let paused = reduced;
+    let time = 0;
+
+    const PITCH = 0.82, TURN = -0.16;
+    const [sp, cp, st, ct] = [Math.sin(PITCH), Math.cos(PITCH), Math.sin(TURN), Math.cos(TURN)];
+    let W = 0, H = 0, cx = 0, cy = 0, f = 0;
+    const project = (x: number, y: number, h = 0): [number, number, number] | null => {
+      const ax = x - cam.x, ay = y - cam.y;
+      const dx = ax * ct - ay * st, dy = ax * st + ay * ct;
+      const depth = cam.d + dy * cp - h * sp;
+      if (depth < 0.15) return null;
+      return [cx + (f * dx) / depth, cy - (f * (dy * sp + h * cp)) / depth, depth];
+    };
+    const fog = (x: number, y: number) => Math.max(0, 1 - Math.hypot(x - cam.x, y - cam.y) / (cam.d * 1.25));
+
+    const draw = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      W = w; H = h;
+      cx = wide.matches ? W * 0.35 : W * 0.5;
+      cy = H * (wide.matches ? 0.55 : 0.68);
+      const edge = wide.matches ? stopsBox.offsetLeft - 10 : W - 8;
+      f = Math.min(W, H * 1.5) * (wide.matches ? 0.72 : 0.95);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      // La terre, en points
+      ctx.fillStyle = '#7fd9d6';
+      for (let i = 0; i < dots.length; i += 2) {
+        const a = fog(dots[i], dots[i + 1]);
+        if (a <= 0.02) continue;
+        const s = project(dots[i], dots[i + 1]);
+        if (!s || s[0] < -5 || s[0] > W + 5 || s[1] < -5 || s[1] > H + 5) continue;
+        const r = Math.min(2.6, (f * 0.0072) / s[2]);
+        ctx.globalAlpha = a * 0.5;
+        ctx.fillRect(s[0] - r / 2, s[1] - r / 2, r, r * 0.8);
+      }
+
+      // Le littoral, puis trois lignes de houle au large
+      for (let ring = 0; ring < 4; ring++) {
+        const off = ring ? ring * 0.075 + Math.sin(time * 0.0009 + ring) * 0.012 : 0;
+        ctx.strokeStyle = '#9ff0ec';
+        ctx.lineWidth = ring ? 1 : 1.8;
+        for (let i = 1; i < coast.length - 1; i++) {
+          const a = coast[i - 1], b = coast[i], c = coast[i + 1];
+          const v = fog(b[0], b[1]);
+          if (v <= 0.02) continue;
+          const shift = (p: number[], q: number[]) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [((q[1] - p[1]) / l) * off, (-(q[0] - p[0]) / l) * off]; };
+          const n1 = shift(a, c), n2 = shift(b, coast[Math.min(coast.length - 1, i + 2)]);
+          const s1 = project(b[0] + n1[0], b[1] + n1[1]), s2 = project(c[0] + n2[0], c[1] + n2[1]);
+          if (!s1 || !s2) continue;
+          ctx.globalAlpha = v * (ring ? 0.3 - ring * 0.07 : 0.95);
+          ctx.beginPath(); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.stroke();
+        }
+      }
+
+      // La trajectoire entre deux villes
+      if (previous >= 0 && flying < 1) {
+        const a = places[previous].p, b = places[active].p;
+        const lift = Math.min(0.9, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+        const head = Math.min(1, flying * 1.25), tail = Math.max(0, flying * 1.6 - 0.75);
+        for (let i = 0; i < 48; i++) {
+          const t1 = tail + ((head - tail) * i) / 48, t2 = tail + ((head - tail) * (i + 1)) / 48;
+          const at = (t: number) => project(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.sin(Math.PI * t) * lift);
+          const s1 = at(t1), s2 = at(t2);
+          if (!s1 || !s2) continue;
+          ctx.globalAlpha = ((i + 1) / 48) * 0.9;
+          ctx.beginPath(); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.stroke();
+        }
+      }
+
+      // Les villes : un rayon de lumière et, si la place le permet, leur nom
+      const arrived = Math.max(0, Math.min(1, (flying - 0.55) / 0.45));
+      const taken: number[][] = [];
+      const order = [active, ...places.keys()].filter((v, i, all) => all.indexOf(v) === i);
+      for (const i of order) {
+        const { p, name } = places[i];
+        const on = i === active;
+        const a = on ? 1 : fog(p[0], p[1]);
+        const s = project(p[0], p[1]);
+        if (!s || a <= 0.03) continue;
+        const top = project(p[0], p[1], cam.d * (on ? 0.06 + 0.2 * arrived : 0.05));
+        if (!top) continue;
+        const beam = ctx.createLinearGradient(0, s[1], 0, top[1]);
+        beam.addColorStop(0, on ? '#fff' : '#64d4d1'); beam.addColorStop(1, 'rgb(100 212 209 / 0)');
+        ctx.globalAlpha = a; ctx.strokeStyle = beam; ctx.lineWidth = on ? 3 : 1.5;
+        ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
+        if (on) for (let k = 0; k < 2; k++) {
+          const t = reduced ? 0.4 : (time * 0.0004 + k * 0.5) % 1;
+          ctx.globalAlpha = (1 - t) * 0.7 * arrived; ctx.strokeStyle = '#64d4d1'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.ellipse(s[0], s[1], 8 + t * 46, (8 + t * 46) * sp * 0.85, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = a; ctx.fillStyle = on ? '#fff' : '#9ff0ec';
+        ctx.beginPath(); ctx.arc(s[0], s[1], on ? 5 : 3, 0, Math.PI * 2); ctx.fill();
+        ctx.font = on ? '600 22px "Archivo Variable", Archivo, sans-serif' : '400 13px "IBM Plex Sans Variable", "IBM Plex Sans", sans-serif';
+        const width = ctx.measureText(name).width;
+        const x = s[0] + (on ? 16 : 10), y = s[1] + (on ? 7 : 4);
+        const box = [x - 14, y - (on ? 24 : 15), x + width + 6, y + 8];
+        if (!on && box[2] > edge) continue;
+        if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+        taken.push(box);
+        ctx.globalAlpha = on ? arrived : Math.min(1, a * 1.4) * 0.85;
+        // Un liseré sombre détache le nom du trait de côte.
+        ctx.strokeStyle = '#053640'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeText(name, x, y);
+        ctx.fillStyle = '#fff'; ctx.fillText(name, x, y);
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    const loop = (now: number) => {
+      frame = 0; time = now;
+      if (flying < 1) {
+        flying = Math.min(1, (now - startAt) / FLY);
+        const e = ease(flying), to = places[active].p;
+        const far = Math.hypot(to[0] - from.x, to[1] - from.y);
+        cam.x = from.x + (to[0] - from.x) * e; cam.y = from.y + (to[1] - from.y) * e;
+        // La caméra prend de la hauteur pendant les longs trajets.
+        cam.d = from.d + (heights[active] - from.d) * e + Math.sin(Math.PI * e) * Math.min(1.6, far * 0.45);
+      }
+      draw();
+      if (visible && !reduced) frame = requestAnimationFrame(loop);
+    };
+    const wake = () => { if (!frame && visible) frame = requestAnimationFrame(loop); };
+
+    const plan = () => { clearTimeout(timer); if (visible && !paused) timer = window.setTimeout(() => go((active + 1) % stops.length), STAY + FLY * 0.5); };
+    const ready = (i: number) => stops[i].querySelector('img')?.setAttribute('loading', 'eager');
+    const go = (i: number) => {
+      if (i !== active) {
+        previous = active; active = i;
+        from = { ...cam };
+        startAt = performance.now(); flying = 0;
+        if (reduced) { flying = 1; [cam.x, cam.y] = places[i].p; cam.d = heights[i]; }
+        stops.forEach((s, k) => s.classList.toggle('is-on', k === i));
+        names.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+        if (nameRow.scrollWidth > nameRow.clientWidth) nameRow.scrollTo({ left: names[i].offsetLeft - 24, behavior: reduced ? 'auto' : 'smooth' });
+        ready(i); ready((i + 1) % stops.length);
+        wake();
+      }
+      plan();
+    };
+    const setPaused = (on: boolean) => {
+      paused = on;
+      pauseBtn.classList.toggle('is-paused', on);
+      pauseBtn.setAttribute('aria-label', on ? 'Reprendre le voyage' : 'Mettre le voyage en pause');
+      plan();
+    };
+
+    // Choisir une ville ou un projet arrête le voyage : le visiteur garde la main.
+    names.forEach((b, i) => b.addEventListener('click', () => { setPaused(true); go(i); }));
+    stops.forEach((s) => {
+      const shots = [...s.querySelectorAll<HTMLElement>('[data-shot]')];
+      let k = 0;
+      s.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((b) => b.addEventListener('click', () => {
+        setPaused(true);
+        k = (k + Number(b.dataset.turn) + shots.length) % shots.length;
+        shots[k].querySelector('img')?.setAttribute('loading', 'eager');
+        shots.forEach((el, n) => el.classList.toggle('is-on', n === k));
+      }));
+    });
+    pauseBtn.hidden = reduced;
+    pauseBtn.addEventListener('click', () => setPaused(!paused));
+    window.addEventListener('resize', wake, { passive: true });
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) {
+        if (!coast.length) { build(); ready(0); ready(1); void document.fonts?.ready.then(wake); }
+        wake(); plan();
+      } else { clearTimeout(timer); cancelAnimationFrame(frame); frame = 0; }
+    }, { threshold: 0.2 }).observe(root);
+  });
+</script>
