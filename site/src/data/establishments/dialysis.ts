@@ -71,9 +71,7 @@ const serviceOffer: EstablishmentServiceOffer = {
     catalogName: 'Prestations d’aménagement de centres de dialyse',
     specificsKicker: 'Au cœur du centre',
     galleryId: 'realisations-dialyse',
-    storySource: 'Images améliorées fournies par le client, Centre de dialyse et maladies du rein, Deroua. Cliquez sur une image pour la voir entière.',
-    referencesCategory: 'dialyse',
-    referencesLabel: 'Centre de dialyse dans nos références',
+    storySource: 'Photos améliorées fournies par le client. Touchez une photo pour la voir entière.',
   },
   families: [
     { id: 'electricite', title: 'Énergie & sécurité', description: 'Alimenter le centre, le secourir et le protéger.', icon: 'power', photo: photos.groupe },
@@ -224,14 +222,14 @@ const serviceOffer: EstablishmentServiceOffer = {
   ],
   gallery: {
     title: 'Un centre de dialyse livré.',
-    introduction: 'De la réception aux salles de traitement : le Centre de dialyse et maladies du rein, à Deroua.',
-    photos: [
-      { photo: photos.salleVue, label: 'La salle de dialyse' },
-      { photo: photos.comptoir, label: 'La réception' },
-      { photo: photos.postes, label: 'Les postes' },
-      { photo: photos.hall, label: 'Ascenseur & escalier' },
-      { photo: photos.enseigne, label: 'L’enseigne' },
-      { photo: photos.salle, label: 'Une autre salle' },
+    introduction: 'De la façade aux salles de traitement : le Centre de dialyse et maladies du rein, à Deroua. Tournez les pages.',
+    cover: 'Centre de dialyse',
+    spreads: [
+      { title: 'Le bâtiment', project: 'dialyse-deroua', photos: [7, 3], text: 'Une façade claire et une enseigne lisible depuis la rue.' },
+      { title: 'L’accueil', project: 'dialyse-deroua', photos: [8, 12], text: 'Un comptoir ouvert, un sol granito et une attente au calme.' },
+      { title: 'La salle de dialyse', project: 'dialyse-deroua', photos: [6, 9], text: 'Les postes s’alignent sous un faux plafond aux luminaires intégrés.' },
+      { title: 'Le poste isolé', project: 'dialyse-deroua', photos: [10, 5], text: 'Une pièce à part, avec les mêmes finitions que la grande salle.' },
+      { title: 'Le hall', project: 'dialyse-deroua', photos: [2, 4], text: 'L’ascenseur et l’escalier relient les niveaux du centre.' },
     ],
   },
   phases: [

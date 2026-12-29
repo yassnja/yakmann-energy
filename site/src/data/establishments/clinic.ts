@@ -66,9 +66,7 @@ const serviceOffer: EstablishmentServiceOffer = {
     catalogName: 'Prestations d’aménagement de cliniques',
     specificsKicker: 'Au cœur de la clinique',
     galleryId: 'realisations-clinique',
-    storySource: 'Images de la Clinique Ville Verte (Bouskoura), de la Clinique El Mesbahi (El Jadida) et de nos installations électriques. Cliquez sur une image pour la voir entière.',
-    referencesCategory: 'clinique',
-    referencesLabel: 'cliniques dans nos références',
+    storySource: 'Photos du dossier de références MSI, certaines améliorées. Touchez une photo pour la voir entière.',
     stamp: 'techniques & finitions',
   },
   families: [
@@ -272,14 +270,16 @@ const serviceOffer: EstablishmentServiceOffer = {
   ],
   gallery: {
     title: 'Des cliniques livrées.',
-    introduction: 'Du bloc opératoire aux locaux techniques : la Clinique Ville Verte à Bouskoura et la Clinique El Mesbahi à El Jadida.',
-    photos: [
-      { photo: photos.bloc, label: 'Le bloc opératoire' },
-      { photo: photos.gaines, label: 'Le traitement d’air' },
-      { photo: photos.chambre, label: 'Une chambre' },
-      { photo: photos.smsi, label: 'La sécurité incendie' },
-      { photo: photos.blocMesbahi, label: 'Une salle opératoire' },
-      { photo: photos.facadeMesbahi, label: 'La façade' },
+    introduction: 'De la façade au bloc opératoire, trois cliniques que nous avons aménagées. Tournez les pages.',
+    cover: 'Cliniques',
+    spreads: [
+      { title: 'L’arrivée', project: 'clinique-ville-verte', photos: [9, 1], text: 'Une clinique multidisciplinaire, et derrière sa façade un accueil vitré.' },
+      { title: 'Le bloc opératoire', project: 'clinique-ville-verte', photos: [7, 3], text: 'Bras plafonniers, éclairage opératoire et sol médical.' },
+      { title: 'La chambre', project: 'clinique-ville-verte', photos: [6, 8], text: 'L’habillage bois adoucit la chambre, la couleur guide dans les circulations.' },
+      { title: 'La façade', project: 'clinique-mesbahi', photos: [1, 13], text: 'Une clinique neuve, livrée de la façade aux plateaux intérieurs.' },
+      { title: 'La salle opératoire', project: 'clinique-mesbahi', photos: [11, 10], text: 'Éclairage chirurgical en place, accès par porte automatique.' },
+      { title: 'Les réseaux', project: 'clinique-mesbahi', photos: [12, 8], text: 'Le traitement d’air en toiture et le groupe électrogène de secours.' },
+      { title: 'Le scanner', project: 'clinique-riviera', photos: [4, 3], text: 'Un service de radiologie au sein de la clinique, avec sa salle de commande.' },
     ],
   },
   phases: [

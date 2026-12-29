@@ -1,0 +1,355 @@
+---
+// Carnet de réalisations : un livre en 3D dont la couverture s'ouvre à l'arrivée sur la partie, puis
+// dont on tourne les pages (flèches, glissement, ou choix d'un nom). Chaque feuille porte le texte
+// d'une double page au recto et la photo de la suivante au verso : l'ordre du document reste donc
+// l'ordre de lecture. Sur téléphone, la reliure passe en haut, comme un bloc-notes.
+// Sans JavaScript, les pages s'affichent côte à côte dans une grille.
+import { getImage } from 'astro:assets';
+import Image from './SiteImage.astro';
+import SectionHead from './SectionHead.astro';
+import { projectPhoto, projects } from '../data/projects';
+import { isClientEnhanced } from '../data/project-stories';
+import { enhancedPhotoFor } from '../data/enhanced-radiology';
+import type { EstablishmentServiceOffer } from '../data/establishments';
+
+interface Props { id: string; index: string; gallery: NonNullable<EstablishmentServiceOffer['gallery']>; source: string }
+const { id, index, gallery, source } = Astro.props;
+
+async function view(slug: string, n: number) {
+  const project = projects.find((p) => p.slug === slug)!;
+  const image = projectPhoto(slug, n);
+  const caption = project.story.captions[n] ?? enhancedPhotoFor(image)?.caption;
+  if (!caption) throw new Error(`Légende manquante : photo ${n} de « ${slug} »`);
+  const credit = enhancedPhotoFor(image)?.source.title ?? (isClientEnhanced(project.story, n) ? 'Image améliorée fournie par le client' : 'Dossier de références Medico Solution Invest');
+  const width = Math.min(1800, image.width);
+  const height = Math.round((image.height * width) / image.width);
+  const full = await getImage({ src: image, width, height, format: 'webp', quality: 88 });
+  return { image, caption, credit, width, height, href: full.src, alt: `${caption} — ${project.name}, ${project.location}`, project: `${project.name} · ${project.location}` };
+}
+const spreads = await Promise.all(gallery.spreads.map(async (s) => {
+  const project = projects.find((p) => p.slug === s.project)!;
+  const named = project.name.includes(s.title);
+  return { ...s, link: `/realisations/${s.project}/`, name: project.name, place: named ? project.location : `${project.name}, ${project.location}`, main: await view(s.project, s.photos[0]), second: await view(s.project, s.photos[1]) };
+}));
+type Spread = (typeof spreads)[number];
+// Feuille 0 = couverture ; la dernière double page invite à écrire la suivante.
+const leaves: { front?: Spread; back?: Spread }[] = Array.from({ length: spreads.length + 1 }, (_, i) => ({ front: spreads[i - 1], back: spreads[i] }));
+---
+<section class="section book-section" id={id} aria-labelledby="story-title" data-book-section>
+  <div class="container">
+    <SectionHead index={index} kicker="Carnet de réalisations" id="story-title" title={gallery.title}><p slot="aside">{gallery.introduction}</p></SectionHead>
+
+    <div class="desk">
+      <div class="book" data-book style="--open:0;--p:0">
+        <div class="board" aria-hidden="true"></div>
+        <div class="edge edge-l" aria-hidden="true"></div>
+        <div class="edge edge-r" aria-hidden="true"></div>
+        {leaves.map(({ front, back }, i) => (
+          <div class:list={['leaf', { cover: i === 0 }]} data-leaf>
+            <div class="face front" data-face>
+              {front ? (
+                <div class="page text">
+                  <p class="place">{front.place}</p>
+                  <h3 class="display name">{front.title}</h3>
+                  <p class="line">{front.text}</p>
+                  <a class="go" href={front.link} aria-label={`Voir la réalisation : ${front.name}`}>Voir la réalisation <span aria-hidden="true">→</span></a>
+                  <a class="small" href={front.second.href} data-gallery-image data-cropped="true" data-pswp-width={front.second.width} data-pswp-height={front.second.height} data-gallery-project={front.second.project} data-gallery-caption={front.second.caption} data-gallery-source={front.second.credit} aria-label={`Agrandir : ${front.second.caption}`}>
+                    <Image src={front.second.image} alt={front.second.alt} width={800} widths={[400, 600, 800, 1100]} sizes="(min-width: 48rem) 32rem, 1px" loading="lazy" decoding="async" />
+                  </a>
+                </div>
+              ) : (
+                <div class="page cloth">
+                  <p class="cloth-brand">Medico Solution Invest</p>
+                  <p class="display cloth-title">Carnet de réalisations</p>
+                  <p class="cloth-sub">{gallery.cover}</p>
+                </div>
+              )}
+              <span class="shade" aria-hidden="true"></span>
+            </div>
+            <div class="face back" data-face>
+              {back ? (
+                <a class="page photo" href={back.main.href} data-gallery-image data-cropped="true" data-pswp-width={back.main.width} data-pswp-height={back.main.height} data-gallery-project={back.main.project} data-gallery-caption={back.main.caption} data-gallery-source={back.main.credit} aria-label={`Agrandir : ${back.main.caption}`}>
+                  <Image src={back.main.image} alt={back.main.alt} width={1100} widths={[480, 760, 1100, 1400]} sizes="(min-width: 48rem) 38rem, 100vw" loading="lazy" decoding="async" style={`object-position:${back.position ?? '50% 50%'}`} />
+                  <span class="caption">{back.main.caption}</span>
+                </a>
+              ) : (
+                <div class="page blank" aria-hidden="true"><span class="frame"></span></div>
+              )}
+              <span class="shade" aria-hidden="true"></span>
+            </div>
+          </div>
+        ))}
+        <div class="last" data-face>
+          <div class="page text">
+            <h3 class="display name">La prochaine page est la vôtre.</h3>
+            <p class="line">Parlez-nous de votre bâtiment et de vos salles : nous préparons la suite avec vous.</p>
+            <a class="btn" href="#contact">Demander un devis <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tools" data-tools hidden>
+      <button type="button" class="turn" data-prev aria-label="Page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6" /></svg></button>
+      <button type="button" class="turn" data-next aria-label="Page suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg></button>
+      <div class="names" role="group" aria-label="Aller à une page du carnet" data-names>
+        {spreads.map((s) => <button type="button" data-name aria-pressed="false">{s.title}</button>)}
+      </div>
+    </div>
+    <p class="sr" aria-live="polite" data-live></p>
+    <p class="source">{source}</p>
+  </div>
+</section>
+
+<style>
+  .book-section { --leafpaper: #fbfaf6; background: linear-gradient(var(--white), var(--paper) 45%, var(--white)); overflow: clip; scroll-margin-top: 1rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .source { margin-top: 1.75rem; color: var(--muted); font-size: .75rem; text-align: center; }
+
+  /* ---------------------------------------------------------------- Pages */
+  .page { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; color: var(--ink); }
+  .page :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .text { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(1.25rem, 3.4vw, 3rem); background: var(--leafpaper); }
+  .place { color: var(--brand); font-size: .875rem; }
+  .name { margin-top: .5rem; font-size: clamp(1.6rem, 3.1vw, 2.9rem); line-height: 1.05; text-wrap: balance; }
+  .line { margin-top: .85rem; max-width: 36ch; color: var(--muted); font-size: var(--step-0); line-height: 1.5; }
+  .go { margin-top: .75rem; padding: .5rem 0; color: var(--ink); font-weight: 600; font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: .4em; }
+  .go:hover { color: var(--brand); }
+  .text .btn { margin-top: 1.75rem; }
+  .small { flex: 1; display: block; width: 100%; min-height: 9rem; margin-top: 1.25rem; overflow: hidden; }
+  .caption { position: absolute; inset: auto 0 0; padding: 3.5rem 1.5rem 1.1rem; background: linear-gradient(transparent, rgb(3 34 38 / .72)); color: var(--white); font-size: .8125rem; line-height: 1.4; }
+  .blank { background: linear-gradient(rgb(var(--ink-rgb) / .055) 1px, transparent 1px) 0 0 / 100% 2rem, linear-gradient(90deg, rgb(var(--ink-rgb) / .055) 1px, transparent 1px) 0 0 / 2rem 100%, var(--leafpaper); }
+  .frame { position: absolute; inset: 18% 16%; border: 1px dashed rgb(var(--ink-rgb) / .35); }
+  .cloth { display: flex; flex-direction: column; padding: clamp(1.5rem, 4vw, 3.25rem); background: repeating-linear-gradient(0deg, rgb(255 255 255 / .022) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(0 0 0 / .05) 0 1px, transparent 1px 3px), linear-gradient(115deg, #0a4a50, var(--ink-deep) 70%); color: var(--white); }
+  .cloth-brand, .cloth-sub { font-size: .9375rem; color: var(--highlight); }
+  .cloth-title { margin-top: auto; max-width: 9ch; font-size: clamp(2.2rem, 4.6vw, 4.25rem); line-height: 1; }
+  .cloth-sub { margin-top: 1rem; }
+
+  /* Sans JavaScript : grille de pages */
+  .leaf { display: contents; }
+  .book { display: grid; gap: 1rem; }
+  .face, .last { position: relative; min-height: 20rem; border: 1px solid var(--line); }
+  .face .photo { position: absolute; inset: 0; }
+  @media (min-width: 48rem) { .book { grid-template-columns: 1fr 1fr; } .cover .front { grid-column: 1 / -1; } }
+
+  /* ---------------------------------------------------------------- Livre */
+  :global(.js) .desk { padding: .5rem 8px 2rem; }
+  :global(.js) .book { position: relative; display: block; width: min(100%, 74rem, (100svh - 13rem) * 1.72); min-width: 0; aspect-ratio: 1.72; margin-inline: auto; perspective: 2600px; perspective-origin: 50% 35%; translate: calc((var(--open) - 1) * 25%) 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+  :global(.js) .book.is-dragging { cursor: grabbing; }
+  :global(.js) .face, :global(.js) .last { min-height: 0; border: 0; }
+  :global(.js) .leaf, :global(.js) .last { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; }
+  :global(.js) .last { z-index: 0; }
+  :global(.js) .leaf { display: block; transform-origin: 0 50%; transform-style: preserve-3d; transform: rotateY(calc(var(--t, 0) * -180deg)) skewY(calc(var(--s, 0) * -2.5deg)); will-change: transform; }
+  :global(.js) .leaf.far { display: none; }
+  :global(.js) .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  :global(.js) .back { transform: rotateY(180deg); }
+  /* La couverture dépasse un peu des pages, comme sur un livre relié. */
+  :global(.js) .cover .front { inset: -8px -8px -8px 0; border-radius: 0 5px 5px 0; overflow: hidden; }
+  :global(.js) .cover .front::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 2.4rem; background: linear-gradient(90deg, rgb(0 0 0 / .35), rgb(255 255 255 / .09) 45%, rgb(0 0 0 / .28) 78%, transparent); }
+  :global(.js) .cover .back::before { content: ''; position: absolute; inset: -8px 0 -8px -8px; border-radius: 5px 0 0 5px; background: var(--ink-deep); }
+  .board { display: none; }
+  :global(.js) .board { display: block; position: absolute; inset: -8px -8px -8px 50%; border-radius: 0 5px 5px 0; background: var(--ink-deep); box-shadow: 0 2.6rem 4rem -1.4rem rgb(3 34 38 / .5), 0 .6rem 1.2rem rgb(3 34 38 / .18); }
+  :global(.js) .board::before { content: ''; position: absolute; inset: 0 0 0 auto; width: 200%; opacity: var(--settled, 0); transition: opacity .5s; z-index: -1; box-shadow: 0 2.6rem 4rem -1.4rem rgb(3 34 38 / .5); }
+  /* Tranche : l'épaisseur passe de droite à gauche au fil des pages. */
+  .edge { display: none; }
+  :global(.js) .edge { display: block; position: absolute; top: 2px; bottom: 2px; width: 6px; z-index: 0; background: repeating-linear-gradient(90deg, #fffefa 0 1px, #cfd6d2 1px 2px); }
+  :global(.js) .edge-r { left: 100%; transform-origin: 0 50%; transform: scaleX(calc(1 - var(--p) * .85)); }
+  :global(.js) .edge-l { right: 100%; z-index: 2; transform-origin: 100% 50%; transform: scaleX(calc(.15 + var(--p) * .85)); opacity: var(--settled, 0); }
+  /* Creux de la reliure et ombre de la page qui tourne. */
+  .shade { display: none; }
+  :global(.js) .shade { display: block; position: absolute; inset: 0; pointer-events: none; }
+  :global(.js) .front .shade, :global(.js) .last::after { background: linear-gradient(90deg, rgb(3 34 38 / .26), rgb(3 34 38 / .07) 5%, transparent 14%), rgb(3 34 38 / calc(var(--s, 0) * .13)); }
+  :global(.js) .last::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(3 34 38 / .26), rgb(3 34 38 / .07) 5%, transparent 14%); }
+  :global(.js) .back .shade { background: linear-gradient(270deg, rgb(3 34 38 / .38), rgb(3 34 38 / .1) 5%, transparent 14%), linear-gradient(270deg, rgb(255 255 255 / calc(var(--s, 0) * .2)), rgb(3 34 38 / calc(var(--s, 0) * .16))); }
+  :global(.js) .cover .front .shade { background: rgb(3 34 38 / calc(var(--s, 0) * .4)); }
+  .book a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+  /* ---------------------------------------------------------------- Commandes */
+  .tools { display: flex; align-items: center; gap: .75rem; width: min(100%, 74rem, (100svh - 13rem) * 1.72); margin: 1.25rem auto 0; }
+  .tools[hidden] { display: none; }
+  .turn { flex: none; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 1px solid var(--line); border-radius: 50%; background: var(--white); color: var(--ink); cursor: pointer; transition: background-color .3s, color .3s, opacity .3s; }
+  .turn:hover:not(:disabled) { background: var(--ink); color: var(--white); }
+  .turn:disabled { opacity: .35; cursor: default; }
+  .turn svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .names { flex: 1; min-width: 0; display: flex; gap: 1.6rem; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 2rem calc(100% - 2rem), transparent); padding-inline: 2rem; }
+  .names::-webkit-scrollbar { display: none; }
+  .names button { flex: none; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--muted); font-size: .9375rem; white-space: nowrap; cursor: pointer; transition: color .3s, border-color .3s; }
+  .names button:first-child { margin-left: auto; }
+  .names button:last-child { margin-right: auto; }
+  .names button:hover { color: var(--ink); }
+  .names button[aria-pressed='true'] { color: var(--ink); border-color: var(--brand); }
+  .tools button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------------------------------------------------------------- Téléphone : reliure en haut */
+  @media (max-width: 47.99rem) {
+    :global(.js) .book { width: 100%; height: clamp(33rem, 100svh - 13rem, 40rem); aspect-ratio: auto; perspective: 1800px; perspective-origin: 50% 50%; translate: 0 calc((var(--open) - 1) * 25%); }
+    :global(.js) .leaf, :global(.js) .last { top: 50%; left: 0; width: 100%; height: 50%; }
+    :global(.js) .leaf { transform-origin: 50% 0; transform: rotateX(calc(var(--t, 0) * 180deg)) skewX(calc(var(--s, 0) * 1.5deg)); }
+    :global(.js) .back { transform: rotateX(180deg); }
+    :global(.js) .cover .front { inset: 0 -6px -6px; border-radius: 0 0 5px 5px; }
+    :global(.js) .cover .front::after { inset: 0 0 auto; width: auto; height: 1.6rem; background: linear-gradient(rgb(0 0 0 / .35), rgb(255 255 255 / .09) 45%, rgb(0 0 0 / .28) 78%, transparent); }
+    :global(.js) .cover .back::before { inset: -6px -6px 0; border-radius: 5px 5px 0 0; }
+    :global(.js) .board { inset: 50% -6px -6px; border-radius: 0 0 5px 5px; }
+    :global(.js) .board::before, :global(.js) .edge { display: none; }
+    :global(.js) .front .shade, :global(.js) .last::after { background: linear-gradient(rgb(3 34 38 / .24), rgb(3 34 38 / .06) 5%, transparent 12%), rgb(3 34 38 / calc(var(--s, 0) * .13)); }
+    :global(.js) .back .shade { background: linear-gradient(0deg, rgb(3 34 38 / .38), rgb(3 34 38 / .08) 5%, transparent 12%), rgb(3 34 38 / calc(var(--s, 0) * .16)); }
+    :global(.js) .small { display: none; }
+    :global(.js) .text { justify-content: center; padding: 1.5rem; }
+    .name { font-size: 1.9rem; }
+    .cloth-title { font-size: 2.3rem; }
+    .caption { padding: 2.5rem 1.25rem 1.25rem; }
+    .tools { width: 100%; flex-wrap: wrap; justify-content: center; }
+    .names { order: -1; flex-basis: 100%; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-book-section]').forEach((section) => {
+    const book = section.querySelector<HTMLElement>('[data-book]')!;
+    const leaves = [...book.querySelectorAll<HTMLElement>('[data-leaf]')];
+    const last = book.querySelector<HTMLElement>('.last')!;
+    const names = [...section.querySelectorAll<HTMLButtonElement>('[data-name]')];
+    const rail = section.querySelector<HTMLElement>('[data-names]')!;
+    const prev = section.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next = section.querySelector<HTMLButtonElement>('[data-next]')!;
+    const live = section.querySelector<HTMLElement>('[data-live]')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const count = leaves.length;
+    // t = 0 : feuille à droite ; t = 1 : feuille tournée à gauche.
+    const state = leaves.map(() => ({ t: 0, from: 0, to: 0, start: 0, time: 0 }));
+    let page = 0;
+    let frame = 0;
+
+    const ease = (x: number) => (x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+
+    function paint(i: number) {
+      const { t } = state[i];
+      const leaf = leaves[i];
+      leaf.style.setProperty('--t', t.toFixed(4));
+      leaf.style.setProperty('--s', Math.sin(Math.PI * t).toFixed(4));
+      leaf.style.zIndex = String(t < .5 ? count - i : i + 1);
+      if (i === 0) {
+        book.style.setProperty('--open', t.toFixed(4));
+        book.style.setProperty('--settled', t > .99 ? '1' : '0');
+      }
+    }
+
+    // Seules les feuilles visibles, et leurs voisines, sont affichées : les photos lointaines ne se chargent pas.
+    function sort() {
+      const moving = state.flatMap((s, i) => (s.t !== s.to ? [i] : []));
+      // Pendant le mouvement, la page posée de chaque côté reste en place ; la couverture, toujours.
+      const from = Math.min(page - 2, (moving[0] ?? count) - 1);
+      const to = Math.max(page + 1, (moving.at(-1) ?? 0) + 1);
+      leaves.forEach((leaf, i) => {
+        leaf.classList.toggle('far', i > 0 && (i < from || i > to));
+        const [front, back] = leaf.children as unknown as HTMLElement[];
+        front.inert = i !== page;
+        back.inert = i !== page - 1;
+      });
+      last.inert = page !== count;
+      book.style.setProperty('--p', String(Math.max(0, page - 1) / (count - 1)));
+    }
+
+    function tick(now: number) {
+      let busy = false;
+      state.forEach((s, i) => {
+        if (s.t === s.to) return;
+        const x = Math.min(1, Math.max(0, (now - s.start) / s.time));
+        s.t = x === 1 ? s.to : s.from + (s.to - s.from) * ease(x);
+        paint(i);
+        busy ||= x < 1;
+      });
+      if (busy) frame = requestAnimationFrame(tick);
+      else { frame = 0; sort(); }
+    }
+
+    function go(target: number, announce = true) {
+      page = Math.max(0, Math.min(count, target));
+      const now = performance.now();
+      const moves = state.map((s, i) => ({ s, i, to: i < page ? 1 : 0 })).filter(({ s, to }) => s.to !== to || (s.t !== to && !frame));
+      if (moves.length && moves[0].to === 0) moves.reverse();
+      const gap = Math.min(110, 700 / Math.max(1, moves.length));
+      moves.forEach(({ s, i, to }, k) => {
+        s.to = to;
+        if (still.matches) { s.t = to; paint(i); return; }
+        s.from = s.t;
+        s.start = now + k * gap;
+        s.time = (i === 0 ? 1500 : 1050) * Math.max(.35, Math.abs(to - s.t));
+      });
+      sort();
+      if (!frame) frame = requestAnimationFrame(tick);
+      names.forEach((b, i) => b.setAttribute('aria-pressed', String(i === page - 1)));
+      const name = names[page - 1];
+      if (name) rail.scrollTo({ left: name.offsetLeft - rail.offsetLeft - (rail.clientWidth - name.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' });
+      prev.disabled = page <= 1;
+      next.disabled = page >= count;
+      if (announce) live.textContent = name?.textContent ?? 'Dernière page';
+    }
+
+    leaves.forEach((_, i) => paint(i));
+    section.querySelector<HTMLElement>('[data-tools]')!.hidden = false;
+    go(still.matches ? 1 : 0, false);
+    if (!still.matches) {
+      const seen = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        setTimeout(() => { if (page === 0) go(1, false); }, 500);
+      }, { threshold: .45 });
+      seen.observe(book);
+    }
+
+    prev.addEventListener('click', () => go(page - 1));
+    next.addEventListener('click', () => go(page + 1));
+    names.forEach((b, i) => b.addEventListener('click', () => go(i + 1)));
+    section.addEventListener('keydown', (e) => {
+      if (document.body.classList.contains('gallery-is-open')) return;
+      if (e.key === 'ArrowRight' && page < count) go(page + 1);
+      else if (e.key === 'ArrowLeft' && page > 1) go(page - 1);
+      else return;
+      e.preventDefault();
+    });
+
+    // Glissement : la page suit le doigt, puis finit de tourner ou revient.
+    let drag: { x: number; y: number; id: number; leaf: number; on: boolean; dir: number } | null = null;
+    let dragged = false;
+    book.addEventListener('dragstart', (e) => e.preventDefault());
+    book.addEventListener('pointerdown', (e) => {
+      dragged = false;
+      if (e.button !== 0 || frame) return;
+      drag = { x: e.clientX, y: e.clientY, id: e.pointerId, leaf: -1, on: false, dir: 0 };
+    });
+    book.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.on) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        const dir = dx < 0 ? 1 : -1;
+        if ((dir === 1 && page >= count) || (dir === -1 && page <= 1)) { drag = null; return; }
+        Object.assign(drag, { on: true, dir, leaf: dir === 1 ? page : page - 1 });
+        dragged = true;
+        book.setPointerCapture(e.pointerId);
+        book.classList.add('is-dragging');
+      }
+      const part = Math.min(1, Math.max(0, (-dx * drag.dir) / (book.clientWidth * .8)));
+      const s = state[drag.leaf];
+      s.t = still.matches ? s.to : drag.dir === 1 ? part : 1 - part;
+      paint(drag.leaf);
+    });
+    const drop = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag;
+      drag = null;
+      book.classList.remove('is-dragging');
+      if (!d.on) return;
+      const far = -(e.clientX - d.x) * d.dir > Math.min(90, book.clientWidth * .15);
+      go(e.type === 'pointerup' && far ? page + d.dir : page);
+    };
+    book.addEventListener('pointerup', drop);
+    book.addEventListener('pointercancel', drop);
+    book.addEventListener('click', (e) => {
+      if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; return; }
+      if (page === 0) go(1);
+      else if (page < count && !(e.target as Element).closest('a') && (e.target as Element).closest('.front')) go(page + 1);
+    }, true);
+  });
+</script>

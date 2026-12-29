@@ -124,9 +124,6 @@ export interface EstablishmentServiceOffer {
     specificsKicker: string;
     galleryId: string;
     storySource: string;
-    /** Catégorie de réalisations présentée en bandeau (voir data/projects.ts). */
-    referencesCategory: string;
-    referencesLabel: string;
     /** Mention sous le nombre de prestations (photo d'en-tête) ; « en un seul lot » par défaut. */
     stamp?: string;
   };
@@ -143,7 +140,8 @@ export interface EstablishmentServiceOffer {
     lotIds: string[];
     photo?: ReferencePhoto;
   }[];
-  gallery?: { title: string; introduction: string; photos: { photo: ReferencePhoto; label: string }[] };
+  /** Carnet de réalisations (voir ProjectBook) : une double page par entrée, `photos` = [page de gauche, page de droite]. */
+  gallery?: { title: string; introduction: string; cover: string; spreads: { title: string; project: string; photos: [number, number]; position?: string; text: string }[] };
   phases: { title: string; text: string }[];
   scope: { label: string; title: string; text: string }[];
 }

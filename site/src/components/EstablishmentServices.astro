@@ -6,13 +6,12 @@ import ReferencePhoto from './ReferencePhoto.astro';
 import ReferenceLightbox from './ReferenceLightbox.astro';
 import PlanModel from './PlanModel.astro';
 import SliceHero from './SliceHero.astro';
-import { projects } from '../data/projects';
+import ProjectBook from './ProjectBook.astro';
 import { lotCover } from '../data/lot-covers';
 import type { EstablishmentGuide, EstablishmentType, EstablishmentServiceOffer } from '../data/establishments';
 
 interface Props { guide: EstablishmentGuide; type: EstablishmentType; offer: EstablishmentServiceOffer; }
 const { guide, type, offer } = Astro.props;
-const centres = projects.filter(project => project.category === offer.copy.referencesCategory);
 const families = offer.families.map(family => ({ ...family, lots: offer.lots.filter(lot => lot.family === family.id) }));
 const cards = families.flatMap(family => family.lots.map(lot => ({ lot, family, cover: lotCover(guide.slug, lot.id) })));
 // Espaces du plan où chaque prestation intervient.
@@ -79,15 +78,7 @@ const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.l
     })}
   </section>
 
-  {offer.gallery && <section class="section service-story" id={offer.copy.galleryId} aria-labelledby="story-title"><div class="container">
-    <SectionHead index={offer.plan ? '03' : '02'} kicker="Carnet de réalisations" id="story-title" title={offer.gallery.title}><p slot="aside">{offer.gallery.introduction}</p></SectionHead>
-    <div class="service-story-grid">{offer.gallery.photos.map((item, i) => <div class:list={['story-item', { 'story-main': i === 0, 'story-wide': i === 1 }]}><ReferencePhoto photo={item.photo} label={item.label} fill={i === 0} ratio={i === 1 ? '16 / 7' : '4 / 3'} sizes={i < 2 ? '(min-width: 64rem) 50vw, 100vw' : '(min-width: 64rem) 25vw, 100vw'} /></div>)}</div>
-    <div class="delivered">
-      <p class="label delivered-title">{centres.length > 1 ? `${centres.length} ${offer.copy.referencesLabel}` : offer.copy.referencesLabel} · voir {centres.length > 1 ? 'chaque réalisation' : 'la réalisation'}</p>
-      <ul role="list" class="delivered-strip">{centres.map(centre => <li><a href={`/realisations/${centre.slug}/`}><span class="delivered-img"><Image src={centre.coverImage} alt="" width={320} widths={[240, 320]} sizes="11rem" loading="lazy" /></span><span class="delivered-name">{centre.name.replace('Centre de radiologie ', '')}</span><span class="label">{centre.location}</span></a></li>)}</ul>
-    </div>
-    <p class="story-source">{offer.copy.storySource}</p>
-  </div></section>}
+  {offer.gallery && <ProjectBook id={offer.copy.galleryId} index={offer.plan ? '03' : '02'} gallery={offer.gallery} source={offer.copy.storySource} />}
 
   <section class="section service-process" id="deroulement" aria-labelledby="process-title">
     <div class="container"><SectionHead index={String((offer.gallery ? 3 : 2) + (offer.plan ? 1 : 0)).padStart(2, '0')} kicker="Le fil du projet" id="process-title" title="Des études aux finitions, chaque intervention trouve sa place."><p slot="aside">Un déroulement indicatif pour organiser les métiers. L’ordre des interventions et leurs interfaces s’ajustent aux études, au bâtiment et au planning retenu.</p></SectionHead><ol class="service-phases" role="list">{offer.phases.map((phase, i) => <li><span class="phase-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{phase.title}</h3><p>{phase.text}</p></li>)}</ol></div>
@@ -185,10 +176,6 @@ const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.l
   @keyframes fiche-in { from { transform: translateX(100%); } }
   @keyframes fade-in { from { opacity: 0; } }
   .catalog-source { padding-top: 1.5rem; margin-top: 2rem; color: var(--muted-on-ink); font-size: .75rem; max-width: 90ch; }
-  .service-story { background: var(--white); scroll-margin-top: 1rem; }
-  .service-story-grid { display: grid; gap: 1.5rem; }
-  .story-item { min-width: 0; }
-  .story-source { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; max-width: 85ch; }
   .service-process :global(.section-title) { max-width: 24ch; }
   .service-phases { display: grid; gap: 1.5rem; }
   .service-phases li { border-top: 1px solid var(--line); padding-top: 1.25rem; }
@@ -205,31 +192,16 @@ const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.l
   .scope-item h3 { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.3; margin-bottom: .65rem; }
   .scope-item > p:last-child { font-size: .875rem; color: var(--muted); }
   @media (min-width: 40rem) {
-    .service-story-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .service-phases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .scope-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (min-width: 64rem) {
-    .service-story-grid { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1.75rem; }
-    .story-main { grid-column: span 2; grid-row: span 2; }
-    .story-wide { grid-column: span 2; }
     .scope-layout { grid-template-columns: .85fr 1.3fr; gap: 4rem; }
     .scope-layout :global(.section-head) { position: sticky; top: calc(var(--header-h) + 1rem); }
   }
   @media (min-width: 70rem) {
     .service-phases { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
-  .delivered { margin-top: var(--space-l); padding-top: var(--space-m); border-top: 1px solid var(--line); }
-  .delivered-title { color: var(--brand); font-size: .625rem; margin-bottom: 1rem; }
-  .delivered-strip { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: .75rem; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-  .delivered-strip li { flex: 0 0 11rem; scroll-snap-align: start; }
-  .delivered-strip a { display: grid; gap: .35rem; text-decoration: none; }
-  .delivered-img { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--ink); }
-  .delivered-img :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
-  .delivered-strip a:hover .delivered-img :global(img) { transform: scale(1.07); }
-  .delivered-name { font-weight: 600; line-height: 1.25; font-size: .9375rem; }
-  .delivered-strip a:hover .delivered-name { color: var(--brand); }
-  .delivered-strip .label { color: var(--muted); font-size: .5625rem; }
 </style>
 
 <script>
