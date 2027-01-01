@@ -72,6 +72,6 @@ test('Dialysis page presents the 14 lots of the MSI descriptif with its plan and
   assert.match(html, /id="plan-du-centre"/);
   assert.doesNotMatch(html, /Repères du descriptif type/);
   assert.match(html, /data-default-project-type="Centre de dialyse"/);
-  assert.match(html, /générateurs de dialyse et le traitement d’eau ne sont pas mentionnés/);
+  assert.doesNotMatch(html, /id="perimetre"/);
   assert.doesNotMatch(html, /radiologues|Al Hadika/);
 });

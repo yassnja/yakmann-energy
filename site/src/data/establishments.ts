@@ -1,4 +1,5 @@
 import type { ImageMetadata } from 'astro';
+import type { RoomKind, StageKind } from '../lib/stages';
 
 export interface EstablishmentType {
   slug: string;
@@ -142,6 +143,7 @@ export interface EstablishmentServiceOffer {
   }[];
   /** Carnet de réalisations (voir ProjectBook) : une double page par entrée, `photos` = [page de gauche, page de droite]. */
   gallery?: { title: string; introduction: string; cover: string; spreads: { title: string; project: string; photos: [number, number]; position?: string; text: string }[] };
-  phases: { title: string; text: string }[];
-  scope: { label: string; title: string; text: string }[];
+  /** « Le fil du projet » : en photos si chaque étape en a une (ProjectSteps), sinon dessiné en volume (ProjectStages : `room`, `stage`). */
+  room: RoomKind;
+  phases: { photo?: { project: string; index: number; position?: string; caption?: string }; stage: StageKind; title: string; text: string }[];
 }

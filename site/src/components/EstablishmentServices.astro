@@ -7,6 +7,8 @@ import ReferenceLightbox from './ReferenceLightbox.astro';
 import PlanModel from './PlanModel.astro';
 import SliceHero from './SliceHero.astro';
 import ProjectBook from './ProjectBook.astro';
+import ProjectStages from './ProjectStages.astro';
+import ProjectSteps from './ProjectSteps.astro';
 import { lotCover } from '../data/lot-covers';
 import type { EstablishmentGuide, EstablishmentType, EstablishmentServiceOffer } from '../data/establishments';
 
@@ -80,16 +82,12 @@ const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.l
 
   {offer.gallery && <ProjectBook id={offer.copy.galleryId} index={offer.plan ? '03' : '02'} gallery={offer.gallery} source={offer.copy.storySource} />}
 
-  <section class="section service-process" id="deroulement" aria-labelledby="process-title">
-    <div class="container"><SectionHead index={String((offer.gallery ? 3 : 2) + (offer.plan ? 1 : 0)).padStart(2, '0')} kicker="Le fil du projet" id="process-title" title="Des études aux finitions, chaque intervention trouve sa place."><p slot="aside">Un déroulement indicatif pour organiser les métiers. L’ordre des interventions et leurs interfaces s’ajustent aux études, au bâtiment et au planning retenu.</p></SectionHead><ol class="service-phases" role="list">{offer.phases.map((phase, i) => <li><span class="phase-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{phase.title}</h3><p>{phase.text}</p></li>)}</ol></div>
-  </section>
-
-  <section class="section service-scope" id="perimetre" aria-labelledby="scope-title">
-    <div class="container"><div class="scope-layout"><SectionHead index={String((offer.gallery ? 4 : 3) + (offer.plan ? 1 : 0)).padStart(2, '0')} kicker="Un périmètre clair" id="scope-title" title="Ce que nous précisons avec vous."><p slot="aside">Un projet bien cadré commence par des prestations lisibles. Voici les points à intégrer à la discussion avant de définir votre devis.</p></SectionHead><div class="scope-items">{offer.scope.map(item => <div class="scope-item"><p class="label">{item.label}</p><h3>{item.title}</h3><p>{item.text}</p></div>)}</div></div></div>
-  </section>
+  {offer.phases.every((phase) => phase.photo)
+    ? <ProjectSteps index={String((offer.gallery ? 3 : 2) + (offer.plan ? 1 : 0)).padStart(2, '0')} phases={offer.phases} />
+    : <ProjectStages index={String((offer.gallery ? 3 : 2) + (offer.plan ? 1 : 0)).padStart(2, '0')} phases={offer.phases} room={offer.room} />}
 </article>
 <ReferenceLightbox />
-<Contact projectType={type.projectType} context={type.name} sectionIndex={String((offer.gallery ? 5 : 4) + (offer.plan ? 1 : 0)).padStart(2, '0')} heading={guide.cta.heading} intro={guide.cta.description} messagePlaceholder={guide.cta.placeholder} />
+<Contact projectType={type.projectType} context={type.name} sectionIndex={String((offer.gallery ? 4 : 3) + (offer.plan ? 1 : 0)).padStart(2, '0')} heading={guide.cta.heading} intro={guide.cta.description} messagePlaceholder={guide.cta.placeholder} />
 
 <style>
   .service-page { --service-border: rgb(var(--ink-rgb) / .16); }
@@ -176,32 +174,6 @@ const zonesFor = (id: string) => (offer.plan?.zones ?? []).filter(zone => zone.l
   @keyframes fiche-in { from { transform: translateX(100%); } }
   @keyframes fade-in { from { opacity: 0; } }
   .catalog-source { padding-top: 1.5rem; margin-top: 2rem; color: var(--muted-on-ink); font-size: .75rem; max-width: 90ch; }
-  .service-process :global(.section-title) { max-width: 24ch; }
-  .service-phases { display: grid; gap: 1.5rem; }
-  .service-phases li { border-top: 1px solid var(--line); padding-top: 1.25rem; }
-  .phase-number { display: block; font-family: var(--font-mono); font-size: 1.5rem; color: var(--brand); margin-bottom: 1.25rem; }
-  .service-phases h3 { font-family: var(--font-display); font-size: 1rem; line-height: 1.3; margin-bottom: .75rem; }
-  .service-phases p { color: var(--muted); font-size: .8125rem; }
-  .service-scope { background: var(--white); border-top: 1px solid var(--line); }
-  .scope-layout { display: grid; gap: 1.5rem; align-items: start; }
-  .scope-layout :global(.section-title) { max-width: 16ch; }
-  .scope-layout :global(.section-head) { margin-bottom: 0; }
-  .scope-items { display: grid; gap: 1.5rem; }
-  .scope-item { border-top: 1px solid var(--line); padding-top: 1rem; }
-  .scope-item > .label { color: var(--brand); font-size: .5625rem; margin-bottom: .5rem; }
-  .scope-item h3 { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.3; margin-bottom: .65rem; }
-  .scope-item > p:last-child { font-size: .875rem; color: var(--muted); }
-  @media (min-width: 40rem) {
-    .service-phases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .scope-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (min-width: 64rem) {
-    .scope-layout { grid-template-columns: .85fr 1.3fr; gap: 4rem; }
-    .scope-layout :global(.section-head) { position: sticky; top: calc(var(--header-h) + 1rem); }
-  }
-  @media (min-width: 70rem) {
-    .service-phases { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  }
 </style>
 
 <script>

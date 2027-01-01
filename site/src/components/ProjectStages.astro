@@ -1,0 +1,142 @@
+---
+// Le fil du projet : la même salle à cinq moments du chantier, en plateaux superposés. À l'arrivée,
+// les plateaux empilés s'écartent ; un fil lumineux les traverse et les éclaire l'un après l'autre.
+import SectionHead from './SectionHead.astro';
+import { stage, stageView, type RoomKind } from '../lib/stages';
+import type { EstablishmentServiceOffer } from '../data/establishments';
+
+interface Props { index: string; phases: EstablishmentServiceOffer['phases']; room: RoomKind }
+const { index, phases, room } = Astro.props;
+---
+<section class="section stages on-ink" id="deroulement" aria-labelledby="process-title" data-stages>
+  <div class="container">
+    <SectionHead index={index} kicker="Le fil du projet" id="process-title" title="Une salle, du plan à la mise en service."><p slot="aside">Un déroulement indicatif : l’ordre des interventions s’ajuste à votre bâtiment et au planning retenu.</p></SectionHead>
+    <ol class="tower" role="list" data-tower>
+      {phases.map((phase, i) => (
+        <li class="step" style={`--i:${i};--n:${phases.length - 1}`} data-step>
+          <div class="plate" aria-hidden="true"><svg viewBox={stageView} set:html={stage(phase.stage, room)} /></div>
+          <span class="lead" aria-hidden="true"></span>
+          <div class="words">
+            <h3 class="display"><span class="phase-number" aria-hidden="true">{i + 1}</span>{phase.title}</h3>
+            <p>{phase.text.replace(/ ([;:])/g, '\u00a0$1')}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .stages { background: radial-gradient(55% 60% at 30% 58%, rgb(18 164 173 / .26), transparent 75%) var(--ink-deep); color: var(--white); overflow: clip; }
+  .tower { position: relative; width: min(100%, 64rem); margin-inline: auto; padding-bottom: 4.5rem; }
+  .step { position: relative; z-index: calc(10 - var(--i)); display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); column-gap: clamp(2.5rem, 7vw, 6.5rem); align-items: start; height: 11rem; }
+  .plate { transition: transform .8s var(--ease-out), opacity .6s, filter .6s; }
+  .plate svg { display: block; width: 100%; overflow: visible; }
+  .words { position: relative; padding-top: 4.6rem; transition: opacity .6s; }
+  .words h3 { display: flex; align-items: baseline; gap: .9rem; font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.15; }
+  .phase-number { color: var(--highlight); font-size: 1rem; font-weight: 500; }
+  .words p { margin-top: .5rem; padding-left: 1.5rem; max-width: 52ch; color: var(--muted-on-ink); font-size: .9375rem; line-height: 1.55; }
+
+  /* Le fil : il descend à la droite des plateaux et rejoint chaque texte. */
+  .lead { position: absolute; top: 5.55rem; left: min(27rem, 45%); width: clamp(1.5rem, 5vw, 5rem); height: 1px; background: var(--line-on-ink); }
+  .lead::before { content: ''; position: absolute; top: 0; right: 0; width: 1px; height: 11rem; background: var(--line-on-ink); }
+  .step:last-child .lead::before { display: none; }
+  .lead::after { content: ''; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--highlight); background: var(--ink-deep); transition: background-color .4s, box-shadow .4s; }
+
+  /* Matières */
+  .plate :global(path) { stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .plate :global(.slab.t) { fill: #0d4a51; stroke: rgb(100 212 209 / .5); }
+  .plate :global(.slab.f) { fill: #0a3d43; } .plate :global(.slab.s) { fill: #07333a; }
+  .plate :global(.sheet) { fill: rgb(13 74 81 / .92); stroke: rgb(100 212 209 / .6); }
+  .plate :global(.fine) { fill: none; stroke: rgb(100 212 209 / .13); }
+  .plate :global(.thin) { fill: none; stroke: rgb(100 212 209 / .7); }
+  .plate :global(.draw) { fill: none; stroke: #eafffd; stroke-width: 2.5; }
+  .plate :global(.solid .f) { fill: #9fb9b9; } .plate :global(.solid .s) { fill: #7e9c9d; } .plate :global(.solid .t) { fill: #d3e2e1; }
+  .plate :global(.ghost path) { fill: rgb(159 217 215 / .1); stroke: rgb(159 217 215 / .35); }
+  .plate :global(.done .f) { fill: #eef4f2; } .plate :global(.done .s) { fill: #d5e1df; } .plate :global(.done .t) { fill: #fff; }
+  .plate :global(.hole) { fill: #052b30; }
+  .plate :global(.wood-door) { fill: #b98250; stroke: #8e5f36; }
+  .plate :global(.steel.f) { fill: #d9793f; } .plate :global(.steel.s) { fill: #b35c2a; } .plate :global(.steel.t) { fill: #f0a06c; }
+  .plate :global(.duct.f) { fill: #b9ced0; } .plate :global(.duct.s) { fill: #93afb2; } .plate :global(.duct.t) { fill: #e0ecec; }
+  .plate :global(.vent) { fill: #f4fbfa; stroke: #7fa3a5; }
+  .plate :global(.tray) { fill: none; stroke: #5f8d90; stroke-width: 5; }
+  .plate :global(.wire) { fill: none; stroke: #ffc45c; stroke-width: 2; }
+  .plate :global(.pipe) { fill: none; stroke: var(--highlight); stroke-width: 3; }
+  .plate :global(.flow) { fill: none; stroke: #bdf3f1; stroke-width: 1.5; stroke-dasharray: 7 9; }
+  .plate :global(.node) { fill: #ffc45c; } .plate :global(.node.warm) { fill: var(--highlight); }
+  .plate :global(.floor) { fill: #cfdcd8; } .plate :global(.joint) { fill: none; stroke: rgb(6 58 64 / .14); }
+  .plate :global(.band) { fill: none; stroke: #12a4ad; stroke-width: 3; }
+  .plate :global(.lamp) { fill: rgb(255 246 214 / .92); stroke: #fff; filter: drop-shadow(0 0 6px rgb(255 232 170 / .8)); }
+  .plate :global(.machine.f) { fill: #dfe9e8; } .plate :global(.machine.s) { fill: #bccccb; } .plate :global(.machine.t) { fill: #fff; }
+  .plate :global(.accent.f) { fill: #0e8f97; } .plate :global(.accent.s) { fill: #0b757c; } .plate :global(.accent.t) { fill: #28b9bf; }
+  .plate :global(.dark.f) { fill: #1f4a50; } .plate :global(.dark.s) { fill: #16393e; } .plate :global(.dark.t) { fill: #2f6269; }
+  .plate :global(.wood.f) { fill: #b98250; } .plate :global(.wood.s) { fill: #99683c; } .plate :global(.wood.t) { fill: #d8a878; }
+  .plate :global(.ring) { fill: #a9bfbf; } .plate :global(.bore) { fill: #0a3338; }
+
+  /* Lecture guidée : le plateau actif s'avance, les autres s'effacent un peu. */
+  .tower:global(.is-guided) .step:not(:global(.is-on)) .plate { opacity: .42; }
+  .tower:global(.is-guided) .step:not(:global(.is-on)) .words { opacity: .55; }
+  .step:global(.is-on) .plate { transform: translateX(-1.5rem) scale(1.05); filter: drop-shadow(0 1.6rem 1.8rem rgb(0 0 0 / .45)); }
+  .step:global(.is-on) .lead::after { background: var(--highlight); box-shadow: 0 0 0 6px rgb(100 212 209 / .18), 0 0 18px var(--highlight); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .step:global(.is-on) .plate :global(.live) { stroke-dasharray: 7 5; animation: run 1.4s linear infinite; }
+    @keyframes run { to { stroke-dashoffset: -24; } }
+    /* Avant l'arrivée : tous les plateaux sont empilés au milieu. */
+    :global(.js) .plate svg { transition: transform 1.5s cubic-bezier(.3, 0, .1, 1); }
+    :global(.js) .words, :global(.js) .lead { transition: opacity .9s calc(.7s + var(--i) * .12s); }
+    :global(.js) .tower:not(:global(.is-open)) .plate svg { transform: translateY(calc((var(--n) / 2 - var(--i)) * (11rem - 1.5rem))); }
+    :global(.js) .tower:not(:global(.is-open)) :is(.words, .lead) { opacity: 0; }
+    :global(.js) .tower:global(.is-guided) .words { transition: opacity .6s; }
+  }
+
+  @media (max-width: 47.99rem) {
+    .tower { padding-bottom: 0; }
+    .step { display: block; height: auto; margin-bottom: 2.5rem; }
+    .plate { width: min(88%, 21rem); margin-inline: auto; }
+    .words { padding-top: 0; margin-top: -.5rem; }
+    .lead { display: none; }
+    .step:global(.is-on) .plate { transform: scale(1.04); }
+    .tower:global(.is-guided) .step:not(:global(.is-on)) :is(.plate, .words) { opacity: 1; }
+    :global(.js) .tower:not(:global(.is-open)) .plate svg { transform: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tower]').forEach((tower) => {
+    const steps = [...tower.querySelectorAll<HTMLElement>('[data-step]')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const narrow = matchMedia('(max-width: 47.99rem)');
+    let timer = 0;
+    const light = (step?: HTMLElement) => {
+      steps.forEach((s) => s.classList.toggle('is-on', s === step));
+      tower.classList.toggle('is-guided', !!step);
+    };
+
+    if (still) tower.classList.add('is-open');
+    else {
+      const seen = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        tower.classList.add('is-open');
+        if (narrow.matches) return;
+        // Une seule visite guidée, puis tout reste éclairé.
+        let i = 0;
+        const next = () => {
+          light(steps[i++]);
+          timer = window.setTimeout(i <= steps.length ? next : () => light(), 1900);
+        };
+        timer = window.setTimeout(next, 1700);
+      }, { threshold: .3 });
+      seen.observe(tower);
+      // Sur téléphone, le plateau au centre de l'écran s'anime.
+      const centre = new IntersectionObserver((entries) => entries.forEach((e) => { if (narrow.matches) e.target.classList.toggle('is-on', e.isIntersecting); }), { rootMargin: '-35% 0px -35%' });
+      steps.forEach((s) => centre.observe(s));
+    }
+    steps.forEach((step) => {
+      step.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || narrow.matches) return; clearTimeout(timer); light(step); });
+      step.addEventListener('click', () => { if (narrow.matches) return; clearTimeout(timer); light(step); });
+    });
+    tower.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !narrow.matches) { clearTimeout(timer); light(); } });
+  });
+</script>

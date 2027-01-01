@@ -1,7 +1,7 @@
 // Petit moteur isométrique : produit, à la compilation, le SVG d'une maquette de bâtiment.
 // x va vers la droite, y vers l'avant, z vers le haut ; une unité ≈ un mètre et demi.
 const U = 40, C = 0.866;
-type Tone = 'wall' | 'slab' | 'machine' | 'dark' | 'accent' | 'wood' | 'soft' | 'glass' | 'plant';
+type Tone = 'wall' | 'slab' | 'machine' | 'dark' | 'accent' | 'wood' | 'soft' | 'glass' | 'plant' | 'steel' | 'duct';
 
 export const at = (x: number, y: number, z = 0): [number, number] => [(x - y) * C * U, (x + y) * 0.5 * U - z * U];
 const poly = (points: [number, number][], cls: string) => `<path class="${cls}" d="M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z"/>`;

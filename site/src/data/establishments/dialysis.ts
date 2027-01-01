@@ -232,18 +232,13 @@ const serviceOffer: EstablishmentServiceOffer = {
       { title: 'Le hall', project: 'dialyse-deroua', photos: [2, 4], text: 'L’ascenseur et l’escalier relient les niveaux du centre.' },
     ],
   },
+  room: 'dialyse',
   phases: [
-    { title: 'Cadrer & planifier', text: 'Relever le bâtiment, arrêter les plans, les niveaux desservis et les variantes de marques et finitions.' },
-    { title: 'Préparer le bâtiment', text: 'Démolitions partielles, séparations, gaines techniques, cage d’ascenseur et escaliers.' },
-    { title: 'Installer les réseaux', text: 'Électricité, courants faibles, climatisation, VMC, plomberie et protection incendie.' },
-    { title: 'Aménager & finir', text: 'Faux plafonds, carrelages, portes, peintures, façade et enseigne.' },
-    { title: 'Mettre en service', text: 'Ascenseur, groupe électrogène et installations : essais, vérifications et mise en marche.' },
-  ],
-  scope: [
-    { label: 'Tout corps d’état', title: 'Un lot unique, de la structure aux finitions.', text: 'Le descriptif réunit fourniture et installation pour l’ensemble des corps d’état du centre.' },
-    { label: 'Variantes', title: 'Des marques et finitions au choix.', text: 'Le descriptif propose plusieurs variantes de marques et de finitions selon les prestations : elles se choisissent au devis.' },
-    { label: 'Équipements de dialyse', title: 'Un périmètre à distinguer de l’aménagement.', text: 'Les générateurs de dialyse et le traitement d’eau ne sont pas mentionnés dans le descriptif : ils sont à définir séparément.' },
-    { label: 'Chiffrage & calendrier', title: 'Un devis établi pour votre configuration.', text: 'Le descriptif ne précise ni prix ni délai. Le chiffrage et le planning dépendent des plans, des quantités et des variantes retenues.' },
+    { photo: { project: 'dialyse-deroua', index: 7, position: '50% 30%' }, stage: 'plan', title: 'Cadrer & planifier', text: 'Relever le bâtiment, arrêter les plans, les niveaux desservis et les variantes de marques et finitions.' },
+    { photo: { project: 'dialyse-deroua', index: 2, position: '50% 45%' }, stage: 'structure', title: 'Préparer le bâtiment', text: 'Démolitions partielles, séparations, gaines techniques, cage d’ascenseur et escaliers.' },
+    { photo: { project: 'dialyse-deroua', index: 8, position: '40% 50%', caption: 'Accueil : climatisation, éclairage et protection incendie' }, stage: 'reseaux', title: 'Installer les réseaux', text: 'Électricité, courants faibles, climatisation, VMC, plomberie et protection incendie.' },
+    { photo: { project: 'dialyse-deroua', index: 6, position: '62% 50%', caption: 'Salle de dialyse : faux plafond, carrelage et habillage bois' }, stage: 'finitions', title: 'Aménager & finir', text: 'Faux plafonds, carrelages, portes, peintures, façade et enseigne.' },
+    { photo: { project: 'dialyse-deroua', index: 9, position: '50% 55%' }, stage: 'service', title: 'Mettre en service', text: 'Ascenseur, groupe électrogène et installations : essais, vérifications et mise en marche.' },
   ],
 };
 

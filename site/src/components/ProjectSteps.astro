@@ -1,0 +1,122 @@
+---
+// Le fil du projet, en photos de chantier : une grande photo par étape. Un trait de lumière la révèle
+// de haut en bas, pendant que le fil descend jusqu'à l'étape correspondante.
+// Pages sans photos de chantier : voir ProjectStages (la même partie, dessinée en volume).
+import Image from './SiteImage.astro';
+import SectionHead from './SectionHead.astro';
+import { projectPhoto, projects } from '../data/projects';
+import type { EstablishmentServiceOffer } from '../data/establishments';
+
+interface Props { index: string; phases: EstablishmentServiceOffer['phases'] }
+const { index, phases } = Astro.props;
+const steps = phases.map((phase) => {
+  if (!phase.photo) throw new Error(`Photo manquante pour l’étape « ${phase.title} »`);
+  const { project: slug, index: n, position = '50% 50%' } = phase.photo;
+  const project = projects.find((p) => p.slug === slug)!;
+  const caption = phase.photo.caption ?? project.story.captions[n];
+  if (!caption) throw new Error(`Légende manquante : photo ${n} de « ${slug} »`);
+  return { ...phase, image: projectPhoto(slug, n), position, caption, place: `${project.name}, ${project.location}` };
+});
+---
+<section class="section steps on-ink" id="deroulement" aria-labelledby="process-title">
+  <div class="container">
+    <SectionHead index={index} kicker="Le fil du projet" id="process-title" title="Du plan à la mise en service."><p slot="aside">Un déroulement indicatif : l’ordre des interventions s’ajuste à votre bâtiment et au planning retenu.</p></SectionHead>
+    <ol class="flow" role="list" data-flow style="--at:0">
+      {steps.map((s, i) => (
+        <li class:list={['step', { 'is-on': i === 0 }]} data-step>
+          <figure>
+            <Image src={s.image} alt={`${s.caption} — ${s.place}`} widths={[480, 760, 1100, 1500]} sizes="(min-width: 60rem) 48vw, 100vw" loading="lazy" style={`object-position:${s.position}`} />
+            <figcaption><span>{s.caption}</span><small>{s.place}</small></figcaption>
+          </figure>
+          <div class="words">
+            <h3 class="display"><button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-pick><span class="phase-number" aria-hidden="true">{i + 1}</span><span>{s.title}</span></button></h3>
+            <p>{s.text.replace(/ ([;:])/g, '\u00a0$1')}</p>
+          </div>
+        </li>
+      ))}
+      <li class="beam" role="presentation" aria-hidden="true" data-beam></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  .steps { background: radial-gradient(60% 65% at 25% 60%, rgb(18 164 173 / .24), transparent 75%) var(--ink-deep); color: var(--white); overflow: clip; }
+  .flow { position: relative; display: grid; gap: 3rem; }
+  figure { position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; background: #0a3d43; }
+  figure :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  figcaption { position: absolute; inset: auto 0 0; display: grid; gap: .15rem; padding: 5rem 1.5rem 1.25rem; background: linear-gradient(transparent, rgb(3 34 38 / .8) 55%, rgb(3 34 38 / .94)); font-size: .9375rem; line-height: 1.4; }
+  figcaption small { color: var(--muted-on-ink); font-size: .8125rem; }
+  .words { padding-top: 1.25rem; }
+  .words h3 { font-size: clamp(1.35rem, 2vw, 1.85rem); line-height: 1.15; }
+  .words button { display: flex; align-items: baseline; gap: .9rem; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+  .words button:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+  .phase-number { flex: none; width: .7rem; color: var(--highlight); font-size: 1rem; font-weight: 500; }
+  .words p { padding-left: 1.6rem; max-width: 50ch; color: var(--muted-on-ink); font-size: .9375rem; line-height: 1.55; }
+  .beam { display: none; }
+
+  @media (max-width: 59.99rem) { .words button { pointer-events: none; } }
+  @media (min-width: 60rem) {
+    /* La photo occupe la gauche ; les étapes se suivent à droite, le long du fil. */
+    :global(.js) .flow { --photo: 54%; --gap: clamp(3.5rem, 6vw, 6rem); gap: 0; grid-template-rows: repeat(5, minmax(7.9rem, 1fr)); min-height: min(42rem, 100svh - 9rem); }
+    :global(.js) .step { display: flex; align-items: flex-start; margin-left: calc(var(--photo) + var(--gap)); cursor: pointer; }
+    :global(.js) figure { position: absolute; inset: 0 auto 0 0; width: var(--photo); aspect-ratio: auto; visibility: hidden; }
+    :global(.js) .was-on figure { visibility: visible; z-index: 1; }
+    :global(.js) .is-on figure { visibility: visible; z-index: 2; }
+    :global(.js) .words { padding: 0; opacity: .6; transition: opacity .6s; }
+    :global(.js) .is-on .words, :global(.js) .step:hover .words { opacity: 1; }
+    /* Le fil et sa lumière. */
+    :global(.js) .flow::before, :global(.js) .flow::after { content: ''; position: absolute; left: calc(var(--photo) + var(--gap) / 2); width: 1px; top: 1.4rem; height: 80%; background: var(--line-on-ink); }
+    :global(.js) .flow::after { width: 3px; margin-left: -1px; border-radius: 3px; background: var(--highlight); box-shadow: 0 0 16px rgb(100 212 209 / .7); transform: scaleY(calc(var(--at) / 4)); transform-origin: 50% 0; transition: transform 1.1s var(--ease-in-out, ease-in-out); }
+    :global(.js) .words::before { content: ''; position: absolute; z-index: 1; left: calc(var(--photo) + var(--gap) / 2 - 5px); width: 11px; height: 11px; margin-top: 1.05rem; border: 1px solid var(--highlight); border-radius: 50%; background: var(--ink-deep); transition: background-color .4s .7s, box-shadow .4s .7s; }
+    :global(.js) .is-on .words::before { background: var(--highlight); box-shadow: 0 0 0 7px rgb(100 212 209 / .18), 0 0 20px var(--highlight); }
+  }
+  @media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+    :global(.js) .flow.is-moving .is-on figure { animation: wipe-down 1.1s cubic-bezier(.65, 0, .35, 1) both; }
+    :global(.js) .flow.is-moving.is-back .is-on figure { animation-name: wipe-up; }
+    :global(.js) .flow.is-moving .is-on figure :global(img) { animation: settle 2.4s var(--ease-out) both; }
+    :global(.js) .beam { display: block; position: absolute; z-index: 3; left: -1rem; top: 0; width: calc(var(--photo) + 2rem); height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--highlight) 8% 92%, transparent); box-shadow: 0 0 26px 5px rgb(100 212 209 / .55); opacity: 0; pointer-events: none; }
+    :global(.js) .flow.is-moving .beam { animation: beam-down 1.1s cubic-bezier(.65, 0, .35, 1); }
+    :global(.js) .flow.is-moving.is-back .beam { animation-name: beam-up; }
+  }
+  @keyframes wipe-down { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+  @keyframes wipe-up { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes settle { from { scale: 1.09; } }
+  @keyframes beam-down { 0% { top: 0; opacity: 0; } 8%, 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+  @keyframes beam-up { 0% { top: 100%; opacity: 0; } 8%, 90% { opacity: 1; } 100% { top: 0; opacity: 0; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-flow]').forEach((flow) => {
+    const steps = [...flow.querySelectorAll<HTMLElement>('[data-step]')];
+    const wide = matchMedia('(min-width: 60rem)');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = 0;
+    let timer = 0;
+
+    function show(i: number) {
+      if (i === current) return;
+      flow.classList.remove('is-moving');
+      void flow.offsetWidth; // relance l'animation
+      flow.classList.toggle('is-back', i < current);
+      steps.forEach((s, k) => {
+        s.classList.toggle('was-on', k === current);
+        s.classList.toggle('is-on', k === i);
+        s.querySelector('[data-pick]')!.setAttribute('aria-pressed', String(k === i));
+      });
+      flow.classList.add('is-moving');
+      flow.style.setProperty('--at', String(i));
+      current = i;
+    }
+
+    // Une seule visite à l'arrivée ; elle s'arrête dès que le visiteur choisit une étape.
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      const next = () => { if (current >= steps.length - 1) return; show(current + 1); timer = window.setTimeout(next, 3600); };
+      timer = window.setTimeout(next, 2600);
+    }, { threshold: .5 });
+    if (!still && wide.matches) seen.observe(flow);
+
+    steps.forEach((step, i) => step.addEventListener('click', () => { if (!wide.matches) return; seen.disconnect(); clearTimeout(timer); show(i); }));
+  });
+</script>

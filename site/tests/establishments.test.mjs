@@ -60,7 +60,7 @@ test('Radiology presents all 18 source lots, six families and the MSI scope with
   const html = await readFile(radiologyFile, 'utf8');
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.match(html, /name="description" content="Découvrez les 18 prestations MSI/);
-  const blocks = ['introduction', 'plan-du-centre', 'prestations', 'realisations-radiologie', 'deroulement', 'perimetre', 'contact'];
+  const blocks = ['introduction', 'plan-du-centre', 'prestations', 'realisations-radiologie', 'deroulement', 'contact'];
   let previous = -1;
   for (const id of blocks) {
     const position = html.indexOf(`id="${id}"`);
@@ -80,7 +80,8 @@ test('Radiology presents all 18 source lots, six families and the MSI scope with
   assert.doesNotMatch(html, /id="faq"|href="#faq"|Contacter un expert|Faut-il plomber toutes les salles/);
   assert.match(html, /Branchement régie exclu/);
   assert.match(html, /climatiseurs restent à la charge du client/);
-  assert.match(html, /ne précise ni prix ni délai/);
+  // Partie « Un périmètre clair » retirée à la demande du client.
+  assert.doesNotMatch(html, /id="perimetre"|Un périmètre clair/);
   assert.doesNotMatch(html, /\[À VÉRIFIER\]|id="budget"|id="reglementation"/);
   assert.match(html, /href="mailto:medicosolutioninvest@gmail.com"/);
   const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);

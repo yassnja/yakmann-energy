@@ -94,7 +94,6 @@ const jsonLd = {
         <div><dt class="label">Typologie</dt><dd>{categoryLabels[project.category]}</dd></div>
         {project.partners && <div><dt class="label">Références associées</dt><dd>{project.partners.join(' · ')}</dd></div>}
         <div class="num"><dt class="label">Vues</dt><dd><strong>{pad(total)}</strong></dd></div>
-        <div class="num"><dt class="label">Prestations</dt><dd><strong>{pad(services.length)}</strong></dd></div>
       </dl>
     </div>
 
@@ -103,7 +102,7 @@ const jsonLd = {
         <h2 class="label trace" id="brief-title">Périmètre</h2>
         {project.scope ? (
           <ul role="list" class="scope-list">
-            {project.scope.map((s, i) => <li data-reveal style={`--i:${i}`}><span class="label">{pad(i + 1)}</span>{s}</li>)}
+            {project.scope.map((s, i) => <li data-reveal style={`--i:${i}`}>{s}</li>)}
           </ul>
         ) : (
           <p class="scope-empty">Travaux d’aménagement technique pour {categoryLabels[project.category].toLowerCase()}. Les prestations ci-contre sont identifiables sur les photos du dossier de références.</p>
@@ -112,10 +111,9 @@ const jsonLd = {
       <div class="brief-services">
         <h2 class="label trace">Prestations mobilisées</h2>
         <ul role="list" class="svc-list">
-          {services.map((s, i) => (
+          {services.map((s) => (
             <li>
               <a href={`/prestations/${s.slug}/`} data-cursor="Voir">
-                <span class="label">{pad(i + 1)}</span>
                 <span class="svc-name">{s.title}</span>
                 <span class="svc-arrow" aria-hidden="true">→</span>
               </a>
@@ -136,7 +134,7 @@ const jsonLd = {
         <div class="container offer-inner">
           <div>
             <p class="label trace">{offerFor.kicker}</p>
-            <h2 class="display" id="offer-title">Nos {offerFor.guide.serviceOffer!.lots.length} prestations, salle par salle.</h2>
+            <h2 class="display" id="offer-title">Nos prestations, salle par salle.</h2>
             <p>{offerFor.what} : choisissez un espace sur le plan type et découvrez les prestations que nous y réalisons, avec leurs repères techniques.</p>
           </div>
           <a class="btn btn--light" href={`/etablissements/${offerFor.guide.slug}#plan-du-centre`} data-magnetic="0.25">Explorer le plan du centre<span class="arrow" aria-hidden="true">→</span></a>
@@ -236,14 +234,12 @@ const jsonLd = {
   /* Brief : périmètre & prestations */
   .brief { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xl); padding-block: var(--space-xl); }
   .brief h2 { margin-bottom: var(--space-m); }
-  .scope-list li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); padding: 0.9rem 0; border-bottom: 1px solid var(--line); font-size: var(--step-1); line-height: 1.35; color: var(--ink); }
-  .scope-list .label { color: var(--brand); padding-top: 0.35rem; }
+  .scope-list li { padding: 0.9rem 0; border-bottom: 1px solid var(--line); font-size: var(--step-1); line-height: 1.35; color: var(--ink); }
   .scope-empty { color: var(--muted); max-width: 46ch; }
-  .svc-list a { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.5rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); text-decoration: none; position: relative; transition: padding-left 0.4s var(--ease-out), color 0.25s; }
+  .svc-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.5rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); text-decoration: none; position: relative; transition: padding-left 0.4s var(--ease-out), color 0.25s; }
   .svc-list a::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--ease-out); }
   .svc-list a:hover, .svc-list a:focus-visible { color: var(--brand); padding-left: 0.5rem; }
   .svc-list a:hover::after, .svc-list a:focus-visible::after { transform: scaleX(1); }
-  .svc-list .label { color: var(--muted); }
   .svc-name { font-family: var(--font-display); font-stretch: 108%; font-weight: 560; font-size: var(--step-1); line-height: 1.25; }
   .svc-arrow { transition: transform 0.4s var(--ease-out); }
   .svc-list a:hover .svc-arrow { transform: translateX(4px); }

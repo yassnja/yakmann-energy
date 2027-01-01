@@ -229,20 +229,13 @@ const serviceOffer: EstablishmentServiceOffer = {
     ],
     everywhere: { label: 'Dans tout le centre · études & dossier Santé', text: 'Les études techniques par corps d’état et le dossier pour le ministère de la Santé, avec approbation BET et bureau de contrôle.', lots: ['18', '17'] },
   },
+  room: 'scanner',
   phases: [
-    { title: 'Étudier & coordonner', text: 'Réunir les études techniques, les calculs de structure et les plans ; coordonner les validations BET et bureau de contrôle prévues.' },
-    { title: 'Préparer le bâtiment', text: 'Organiser démolitions, séparations, gaines techniques, mezzanine et renforts selon les ouvrages retenus.' },
-    { title: 'Installer les réseaux', text: 'Mettre en place électricité, courants faibles, climatisation, VMC, plomberie et protection incendie.' },
-    { title: 'Aménager & habiller', text: 'Réaliser les protections prévues, les plafonds, revêtements, menuiseries, peintures et aménagements de façade.' },
-    { title: 'Vérifier & documenter', text: 'Effectuer les essais prévus, préparer les documents de fin de travaux et les certificats relevant de la mission du bureau de contrôle.' },
-  ],
-  scope: [
-    { label: 'Fourniture & installation', title: 'Un périmètre défini prestation par prestation.', text: 'Matériaux, équipements de bâtiment et pose selon les prestations retenues. Les références de marques du descriptif sont accompagnées de la mention « ou équivalent » ou « similaire » selon les prestations.' },
-    { label: 'Électricité', title: 'Le branchement régie est exclu.', text: 'La prestation électricité courant fort couvre les installations décrites à l’intérieur du projet, hors branchement régie.' },
-    { label: 'Climatisation des salles radio', title: 'Préinstallation prévue, appareils à la charge du client.', text: 'Le descriptif distingue les systèmes installés dans les autres espaces des préinstallations split réservées aux salles radio.' },
-    { label: 'Études & validations', title: 'Des solutions adaptées aux plans du projet.', text: 'Structures, renforts, protections, dimensions et capacités se confirment dans les études et le devis. Les interventions BET/BC et documents de conformité sont à préciser selon la mission.' },
-    { label: 'Appareils d’imagerie', title: 'Un périmètre à distinguer de l’aménagement.', text: 'Le document décrit des travaux d’aménagement. La fourniture des scanners, IRM et autres appareils d’imagerie n’y est pas mentionnée et reste à définir séparément.' },
-    { label: 'Chiffrage & calendrier', title: 'Un devis établi pour votre configuration.', text: 'Le descriptif ne précise ni prix ni délai. Le chiffrage et le planning dépendent des plans, des quantités, des études et des prestations retenues.' },
+    { photo: { project: 'radiopole', index: 7 }, stage: 'plan', title: 'Étudier & coordonner', text: 'Réunir les études techniques, les calculs de structure et les plans ; coordonner les validations BET et bureau de contrôle prévues.' },
+    { photo: { project: 'al-madina', index: 9, position: '50% 30%' }, stage: 'structure', title: 'Préparer le bâtiment', text: 'Organiser démolitions, séparations, gaines techniques, mezzanine et renforts selon les ouvrages retenus.' },
+    { photo: { project: 'al-madina', index: 19, position: '50% 45%' }, stage: 'reseaux', title: 'Installer les réseaux', text: 'Mettre en place électricité, courants faibles, climatisation, VMC, plomberie et protection incendie.' },
+    { photo: { project: 'le-littoral', index: 12, position: '55% 50%' }, stage: 'finitions', title: 'Aménager & habiller', text: 'Réaliser les protections prévues, les plafonds, revêtements, menuiseries, peintures et aménagements de façade.' },
+    { photo: { project: 'al-madina', index: 10, position: '50% 60%' }, stage: 'service', title: 'Vérifier & documenter', text: 'Effectuer les essais prévus, préparer les documents de fin de travaux et les certificats relevant de la mission du bureau de contrôle.' },
   ],
 };
 

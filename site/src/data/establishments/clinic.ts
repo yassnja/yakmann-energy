@@ -282,18 +282,13 @@ const serviceOffer: EstablishmentServiceOffer = {
       { title: 'Le scanner', project: 'clinique-riviera', photos: [4, 3], text: 'Un service de radiologie au sein de la clinique, avec sa salle de commande.' },
     ],
   },
+  room: 'bloc',
   phases: [
-    { title: 'Cadrer & planifier', text: 'Relever le bâtiment, arrêter les plans, les services et l’organisation des blocs et des chambres.' },
-    { title: 'Énergie & réseaux', text: 'Poste MT, distribution basse tension, courants faibles, réseaux de plomberie et de protection incendie.' },
-    { title: 'Air & fluides médicaux', text: 'Traitement d’air, climatisation, ventilation, désenfumage et réseau de fluides médicaux.' },
-    { title: 'Aménager & finir', text: 'Faux plafonds, sols médicaux, carrelages, peintures, portes, menuiseries et façade.' },
-    { title: 'Mettre en service', text: 'Monte-malades, ascenseur, systèmes de sécurité et réseaux : essais, vérifications et mise en service.' },
-  ],
-  scope: [
-    { label: 'Lots techniques & second œuvre', title: 'Trois lots techniques, onze lots de second œuvre.', text: 'Le descriptif réunit l’électricité, la climatisation et la plomberie, les fluides médicaux et l’ensemble des finitions, en fourniture et installation.' },
-    { label: 'Équipements médicaux', title: 'Un périmètre à distinguer de l’aménagement.', text: 'Les équipements médicaux et le mobilier ne font pas partie du descriptif : ils se définissent avec les fournisseurs retenus.' },
-    { label: 'Études & conformité', title: 'Des réseaux dimensionnés pour votre clinique.', text: 'Puissances, débits d’air et réseaux de fluides se calculent sur les plans et les études du projet.' },
-    { label: 'Chiffrage & calendrier', title: 'Un devis établi pour votre configuration.', text: 'Le chiffrage et le planning dépendent des plans, des quantités et des choix de finitions.' },
+    { photo: { project: 'clinique-mesbahi', index: 3, position: '50% 12%' }, stage: 'plan', title: 'Cadrer & planifier', text: 'Relever le bâtiment, arrêter les plans, les services et l’organisation des blocs et des chambres.' },
+    { photo: { project: 'clinique-mesbahi', index: 9 }, stage: 'energie', title: 'Énergie & réseaux', text: 'Poste MT, distribution basse tension, courants faibles, réseaux de plomberie et de protection incendie.' },
+    { photo: { project: 'clinique-mesbahi', index: 12 }, stage: 'air', title: 'Air & fluides médicaux', text: 'Traitement d’air, climatisation, ventilation, désenfumage et réseau de fluides médicaux.' },
+    { photo: { project: 'clinique-mesbahi', index: 13 }, stage: 'finitions', title: 'Aménager & finir', text: 'Faux plafonds, sols médicaux, carrelages, peintures, portes, menuiseries et façade.' },
+    { photo: { project: 'clinique-mesbahi', index: 11, position: '60% 50%' }, stage: 'service', title: 'Mettre en service', text: 'Monte-malades, ascenseur, systèmes de sécurité et réseaux : essais, vérifications et mise en service.' },
   ],
 };
 
